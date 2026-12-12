@@ -21,10 +21,11 @@ function getAIClient(): GoogleGenAI {
 // Pro models have severely restricted free limits (gemini-2.5-pro = 25 RPD!)
 // and would be exhausted within minutes of normal usage. Never add pro models
 // here unless the user switches to a paid plan.
+// Updated Dec 2026 for Vertex AI OAuth key (AQ.*):
 const MODEL_FALLBACK_CHAIN = [
-  "gemini-2.0-flash",           // primary: 15 RPM · 1,500 RPD — best free tier
-  "gemini-2.0-flash-lite",      // fallback-1: 30 RPM · 1,500 RPD — even lighter
-  "gemini-2.5-flash-preview-05-20", // fallback-2: 10 RPM · 500 RPD
+  "gemini-3.5-flash-lite",      // primary: works with Vertex AI key
+  "gemini-flash-latest",        // fallback-1: works with Vertex AI key
+  "gemini-3.5-flash",           // fallback-2: works with Vertex AI key
 ];
 
 function isModelError(msg: string): boolean {

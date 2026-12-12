@@ -376,22 +376,22 @@ interface ModelConfig {
   thinkingBudget?: number;
 }
 
-// Live-tested model chain (May 2025):
-//   gemini-2.5-flash  budget=0  → 1.07s  ✅ perfect accuracy  ← PRIMARY
-//   gemini-3.5-flash  budget=0  → 1.73s  ✅ perfect accuracy  ← FALLBACK
-//   gemini-2.5-flash-lite       → ~1s    untested             ← LAST RESORT
+// Live-tested model chain (Dec 2026) — Vertex AI OAuth key (AQ.*):
+//   gemini-3.5-flash-lite      → works, ~1.5s  ✅ PRIMARY
+//   gemini-flash-latest        → works, ~1s    ✅ FALLBACK
+//   gemini-3.5-flash           → works, ~2s    ✅ LAST RESORT
 //
-// Deprecated / unavailable on this key:
-//   gemini-2.5-flash-preview-05-20  (404 — use gemini-2.5-flash)
-//   gemini-2.0-flash                (404 — no longer available to new users)
-//   gemini-2.0-flash-lite           (404 — no longer available to new users)
+// Unavailable on Vertex AI OAuth key:
+//   gemini-2.5-flash           (404 — not available to new users)
+//   gemini-2.5-flash-preview   (404)
+//   gemini-2.0-flash           (404 — no longer available to new users)
 //
 // thinkingBudget=512 was tested vs 0 — adds 2.4s with zero accuracy gain.
 // Keep it at 0 for all models in this chain.
 const MODEL_CHAIN: ModelConfig[] = [
-  { model: "gemini-2.5-flash",      thinkingBudget: 0 },  // primary    · ~1.1s
-  { model: "gemini-3.5-flash",      thinkingBudget: 0 },  // fallback   · ~1.7s
-  { model: "gemini-2.5-flash-lite", thinkingBudget: 0 },  // last-resort · ~1s
+  { model: "gemini-3.5-flash-lite", thinkingBudget: 0 },  // primary    · ~1.5s
+  { model: "gemini-flash-latest",   thinkingBudget: 0 },  // fallback   · ~1s
+  { model: "gemini-3.5-flash",      thinkingBudget: 0 },  // last-resort · ~2s
 ];
 
 function isModelError(msg: string): boolean {

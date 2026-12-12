@@ -1828,13 +1828,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const ai = new GoogleGenAI({ apiKey: key });
       const t0 = Date.now();
       const resp = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
         config: { maxOutputTokens: 8, thinkingConfig: { thinkingBudget: 0 } },
         contents: [{ role: "user", parts: [{ text: "Reply with the single word: ok" }] }],
       });
       const elapsed = Date.now() - t0;
       const text = resp.text?.trim() ?? "";
-      res.json({ ok: true, reply: text, latencyMs: elapsed, model: "gemini-2.5-flash" });
+      res.json({ ok: true, reply: text, latencyMs: elapsed, model: "gemini-3.5-flash-lite" });
     } catch (err: any) {
       res.status(502).json({ ok: false, error: err?.message ?? String(err) });
     }
