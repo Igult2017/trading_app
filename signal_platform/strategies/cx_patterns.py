@@ -75,6 +75,7 @@ class ChartPattern:
     flagpole_height: Optional[float] = None
     breakout_idx: Optional[int] = None
     breakout_price: Optional[float] = None
+    breakout_time: Optional[int] = None  # Unix timestamp of neckline break candle close
 
 
 def _find_pivot_points(highs: np.ndarray, lows: np.ndarray, left: int = 3, right: int = 3) -> tuple:
@@ -466,6 +467,7 @@ def detect_double_top_bottom(
 
                 quality = 1.0 - diff_pct / price_tolerance_pct
 
+                breakout_time = candles[breakout_idx].time
                 pattern = ChartPattern(
                     pattern_type=PatternType.DOUBLE_TOP,
                     direction=PatternDirection.BEARISH,
@@ -480,6 +482,7 @@ def detect_double_top_bottom(
                     neckline=neckline,
                     breakout_idx=breakout_idx,
                     breakout_price=breakout_price,
+                    breakout_time=breakout_time,
                 )
                 patterns.append(pattern)
                 log.info(f"[CX DoubleTop] Detected at bar {breakout_idx}, "
@@ -537,6 +540,7 @@ def detect_double_top_bottom(
 
                 quality = 1.0 - diff_pct / price_tolerance_pct
 
+                breakout_time = candles[breakout_idx].time
                 pattern = ChartPattern(
                     pattern_type=PatternType.DOUBLE_BOTTOM,
                     direction=PatternDirection.BULLISH,
@@ -551,6 +555,7 @@ def detect_double_top_bottom(
                     neckline=neckline,
                     breakout_idx=breakout_idx,
                     breakout_price=breakout_price,
+                    breakout_time=breakout_time,
                 )
                 patterns.append(pattern)
                 log.info(f"[CX DoubleBottom] Detected at bar {breakout_idx}, "
@@ -654,6 +659,7 @@ def detect_head_shoulders(
                     head_prominence = (head_price - shoulder_avg) / shoulder_avg
                     quality = (1.0 - shoulder_diff_pct / shoulder_tolerance_pct) * 0.5 + min(1.0, head_prominence * 5) * 0.5
 
+                    breakout_time = candles[breakout_idx].time
                     pattern = ChartPattern(
                         pattern_type=PatternType.HEAD_SHOULDERS,
                         direction=PatternDirection.BEARISH,
@@ -668,6 +674,7 @@ def detect_head_shoulders(
                         neckline=neckline,
                         breakout_idx=breakout_idx,
                         breakout_price=breakout_price,
+                        breakout_time=breakout_time,
                     )
                     patterns.append(pattern)
                     log.info(f"[CX H&S] Detected at bar {breakout_idx}, "
@@ -732,6 +739,7 @@ def detect_head_shoulders(
                     head_prominence = (shoulder_avg - head_price) / shoulder_avg
                     quality = (1.0 - shoulder_diff_pct / shoulder_tolerance_pct) * 0.5 + min(1.0, head_prominence * 5) * 0.5
 
+                    breakout_time = candles[breakout_idx].time
                     pattern = ChartPattern(
                         pattern_type=PatternType.INVERSE_HS,
                         direction=PatternDirection.BULLISH,
@@ -746,6 +754,7 @@ def detect_head_shoulders(
                         neckline=neckline,
                         breakout_idx=breakout_idx,
                         breakout_price=breakout_price,
+                        breakout_time=breakout_time,
                     )
                     patterns.append(pattern)
                     log.info(f"[CX Inverse H&S] Detected at bar {breakout_idx}, "

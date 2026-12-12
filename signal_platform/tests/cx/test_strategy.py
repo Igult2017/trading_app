@@ -30,9 +30,9 @@ def load_candles(symbol: str, timeframe: str, limit: int = None) -> list[Candle]
 
     tf_map = {
         "H4": ["H4_7y", "H4real", "H4"],
-        "H1": ["H1"],
-        "M5": ["M5"],
-        "M1": ["M1"],
+        "H1": ["H1_7y", "H1"],
+        "M5": ["M5_2y", "M5"],
+        "M1": ["NOV_M1", "M1_2y", "M1", "M1_145d"],
     }
 
     path = None
@@ -63,7 +63,7 @@ def load_candles(symbol: str, timeframe: str, limit: int = None) -> list[Candle]
     return candles[-limit:] if limit else candles
 
 
-def build_context(symbol: str, h4_limit=500, h1_limit=2000, m5_limit=500, m1_limit=2000) -> StrategyContext:
+def build_context(symbol: str, h4_limit=500, h1_limit=2000, m5_limit=500, m1_limit=None) -> StrategyContext:
     """Build a StrategyContext with real data for testing."""
     from shared.pip import pip_size
     from core.strategy_context import MTFCandles
@@ -75,7 +75,7 @@ def build_context(symbol: str, h4_limit=500, h1_limit=2000, m5_limit=500, m1_lim
     h4 = load_candles(symbol, "H4", h4_limit)
     h1 = load_candles(symbol, "H1", h1_limit)
     m5 = load_candles(symbol, "M5", m5_limit)
-    m1 = load_candles(symbol, "M1", m1_limit)
+    m1 = load_candles(symbol, "M1", m1_limit)  # None = full file
 
     print(f"  {symbol}: H4={len(h4)}, H1={len(h1)}, M5={len(m5)}, M1={len(m1)} candles")
 
@@ -128,7 +128,7 @@ async def test_px_strategy():
         print(f"TESTING {symbol}")
         print(f"{'='*60}")
 
-        context = build_context(symbol, h4_limit=500, h1_limit=2000, m5_limit=500, m1_limit=2000)
+        context = build_context(symbol, h4_limit=500, h1_limit=2000, m5_limit=500, m1_limit=None)
         if context is None:
             print(f"  Insufficient data for {symbol}")
             continue

@@ -1,7 +1,13 @@
 """
-CX Entry Refinement — Lower Timeframe Breakout Confirmation.
+CX Entry Refinement — Lower Timeframe Breakout Confirmation with CHOCH + Pullback Entry.
 
-Refines pattern breakouts on entry timeframes (5M for 4HR patterns, 1M for 1HR patterns).
+Implements the methodology:
+1. Pattern detected on HTF (4HR/1HR), neckline break confirmed
+2. Mark neckline break candle close as reference line
+3. Drop to LTF (5M for 4HR, 1M for 1HR)
+5. Wait for CHOCH / structure break on LTF
+6. Wait for pullback to neckline/level
+6. Place stop order after pullback completes
 """
 
 import logging
@@ -22,6 +28,13 @@ class OrderType(Enum):
     SELL_LIMIT = "SELL LIMIT"
 
 
+class EntryState(Enum):
+    """Entry refinement state machine."""
+    WAITING_CHOCH = "waiting_choch"      # Waiting for CHOCH/structure break on LTF
+    WAITING_PULLBACK = "waiting_pullback"  # CHOCH occurred, waiting for pullback
+    READY = "ready"                        # Pullback complete, ready for stop order
+
+
 @dataclass
 class RefinedEntry:
     direction: Direction
@@ -32,6 +45,179 @@ class RefinedEntry:
     order_type: OrderType
     chart_bands: list  # [(low, high, color, label)]
     confidence: float
+    # New fields for CHOCH+pullback methodology
+    neckline_break_price: float = 0.0
+    neckline_break_time: int = 0
+    choch_price: float = 0.0
+    choch_time: int = 0
+    pullback_price: float = 0.0
+    pullback_time: int = 0
+    entry_method: str = "choch_pullback"  # "neckline_immediate" | "choch_pullback"
+
+
+def _detect_choch(candles: list, pattern_direction: Direction) -> Optional[dict]:
+    """
+    Detect the FIRST Change of Character (CHOCH) after neckline break.
+    Scans candles chronologically and returns the first CHOCH detected.
+    """
+    if len(candles) < 10:
+        return None
+
+    closes = [c.close for c in candles]
+    highs = [c.high for c in candles]
+    lows = [c.low for c in candles]
+    times = [c.time for c in candles]
+
+    is_bullish = pattern_direction.value == "bullish"
+
+    # Track swing points as we scan chronologically
+    swing_highs = []  # (idx, price, time)
+    swing_lows = []   # (idx, price, time)
+
+    # First pass: identify all swing points
+    for i in range(2, len(candles) - 2):
+        # Swing high
+        if highs[i] > highs[i-1] and highs[i] > highs[i-2] and \
+           highs[i] > highs[i+1] and highs[i] > highs[i+2]:
+            swing_highs.append((i, highs[i], times[i]))
+        # Swing low
+        if lows[i] < lows[i-1] and lows[i] < lows[i-2] and \
+           lows[i] < lows[i+1] and lows[i] < lows[i+2]:
+            swing_lows.append((i, lows[i], times[i]))
+
+    if is_bullish:
+        # Bullish CHOCH: price breaks above a swing HIGH
+        if not swing_highs:
+            return None
+        
+        # Scan chronologically for first break above a swing high
+        last_swing_high_idx = -1
+        last_swing_high_price = None
+        last_swing_high_time = None
+        
+        for i in range(len(candles)):
+            # Update last swing high if we passed one
+            while swing_highs and swing_highs[0][0] <= i:
+                last_swing_high_idx, last_swing_high_price, last_swing_high_time = swing_highs.pop(0)
+            
+            # Check if current candle breaks above the last swing high
+            if last_swing_high_price is not None and highs[i] > last_swing_high_price:
+                return {
+                    "choch_type": "bullish_choch",
+                    "choch_price": last_swing_high_price,
+                    "choch_time": last_swing_high_time,
+                    "break_price": highs[i],
+                    "break_time": times[i],
+                    "swing_idx": i,  # approximate
+                }
+        
+        return None
+
+    else:
+        # Bearish CHOCH: price breaks below a swing LOW
+        if not swing_lows:
+            return None
+        
+        # Scan chronologically for first break below a swing low
+        last_swing_low_idx = -1
+        last_swing_low_price = None
+        last_swing_low_time = None
+        
+        for i in range(len(candles)):
+            # Update last swing low if we passed one
+            while swing_lows and swing_lows[0][0] <= i:
+                last_swing_low_idx, last_swing_low_price, last_swing_low_time = swing_lows.pop(0)
+            
+            # Check if current candle breaks below the last swing low
+            if last_swing_low_price is not None and lows[i] < last_swing_low_price:
+                return {
+                    "choch_type": "bearish_choch",
+                    "choch_price": last_swing_low_price,
+                    "choch_time": last_swing_low_time,
+                    "break_price": lows[i],
+                    "break_time": times[i],
+                    "swing_idx": i,
+                }
+        
+        return None
+
+
+def _detect_pullback(candles: list, choch_info: dict, neckline_price: float, 
+                     pattern_direction: Direction, pip: float, lookback: int = 30) -> Optional[dict]:
+    """
+    Detect pullback to neckline/level after CHOCH.
+    Returns pullback info or None.
+    """
+    if len(candles) < 10:
+        return None
+
+    closes = [c.close for c in candles]
+    highs = [c.high for c in candles]
+    lows = [c.low for c in candles]
+    times = [c.time for c in candles]
+
+    is_bullish = pattern_direction.value == "bullish"
+    choch_time = choch_info["break_time"]
+    choch_price = choch_info["break_price"]
+
+    # Find candles after CHOCH
+    choch_idx = None
+    for i, t in enumerate(times):
+        if t >= choch_time:
+            choch_idx = i
+            break
+
+    if choch_idx is None:
+        return None
+
+    # Look for pullback AFTER CHOCH
+    post_choch_candles = list(zip(highs[choch_idx:], lows[choch_idx:], closes[choch_idx:], times[choch_idx:]))
+
+    if is_bullish:
+        # Bullish: look for pullback DOWN to neckline area after bullish CHOCH
+        # Pullback = price comes down to test neckline/support
+        neckline_zone = neckline_price + (2 * 0.0001)  # Small buffer
+
+        for i, (h, l, c, t) in enumerate(post_choch_candles):
+            # Check if price pulled back to neckline zone
+            if l <= neckline_zone:
+                # Found pullback - wait for it to complete (next candle closes above pullback low)
+                pullback_low = l
+                pullback_time = t
+
+                # Verify pullback completes: next candle should close above pullback low
+                if i + 1 < len(post_choch_candles):
+                    next_close = post_choch_candles[i + 1][2]
+                    if next_close > pullback_low:
+                        return {
+                            "pullback_price": pullback_low,
+                            "pullback_time": pullback_time,
+                            "pullback_type": "bullish_pullback_to_neckline",
+                            "confirmation_price": next_close,
+                            "confirmation_time": post_choch_candles[i + 1][3],
+                        }
+
+    else:
+        # Bearish: look for pullback UP to neckline area after bearish CHOCH
+        neckline_zone = neckline_price - (2 * 0.0001)
+
+        for i, (h, l, c, t) in enumerate(post_choch_candles):
+            if h >= neckline_zone:
+                pullback_high = h
+                pullback_time = t
+
+                if i + 1 < len(post_choch_candles):
+                    next_close = post_choch_candles[i + 1][2]
+                    if next_close < pullback_high:
+                        return {
+                            "pullback_price": pullback_high,
+                            "pullback_time": pullback_time,
+                            "pullback_type": "bearish_pullback_to_neckline",
+                            "confirmation_price": next_close,
+                            "confirmation_time": post_choch_candles[i + 1][3],
+                        }
+
+    return None
 
 
 def refine_entry_on_lower_tf(
@@ -43,85 +229,92 @@ def refine_entry_on_lower_tf(
     min_rr: float = 2.0,
 ) -> Optional[RefinedEntry]:
     """
-    Refine pattern entry on lower timeframe.
-    Looks for breakout confirmation and clean entry/stop placement.
+    Refine pattern entry using CHOCH + Pullback methodology:
+    1. Pattern detected on HTF, neckline break confirmed
+    2. Mark neckline break candle close as reference line
+    3. Drop to LTF (5M for 4HR, 1M for 1HR)
+    4. Wait for CHOCH / structure break on LTF
+    5. Wait for pullback to neckline/level
+    5. Place stop order after pullback completes
     """
-    if not entry_candles or len(entry_candles) < 20:
+    if not entry_candles or len(entry_candles) < 30:
         return None
 
     # Get pattern breakout info
     breakout_idx = pattern.breakout_idx
     breakout_price = pattern.breakout_price
+    breakout_time = pattern.breakout_time
     pattern_direction = pattern.direction
 
-    if breakout_idx is None or breakout_price is None:
+    if breakout_idx is None or breakout_price is None or breakout_time is None:
         return None
 
     # Determine entry direction
-    is_bullish = pattern_direction.value == "bullish"
+    is_bullish = pattern.direction.value == "bullish"
     direction = Direction.BUY if is_bullish else Direction.SELL
     order_type = OrderType.BUY_STOP if is_bullish else OrderType.SELL_STOP
 
-    # Find the breakout candle on entry timeframe
-    # We need to align the higher TF breakout with entry TF
-    entry_highs = [c.high for c in entry_candles]
-    entry_lows = [c.low for c in entry_candles]
-    entry_closes = [c.close for c in entry_candles]
-
-    # For patterns with neckline (H&S, Double Top/Bottom), use neckline break
-    # For wedges/flags/pennants, use trendline break
-    entry_trigger_price = None
-    stop_loss_price = None
-
+    # Get neckline price at the breakout time (using HTF breakout index)
+    neckline_price = None
     if pattern.neckline:
-        # Neckline pattern (H&S, Double Top/Bottom)
-        neckline_price = pattern.neckline.price_at(len(entry_candles) - 1)
-        if is_bullish:
-            entry_trigger_price = neckline_price + spread  # Buy stop above neckline
-            # Stop below the right shoulder / second bottom
-            recent_lows = entry_lows[-10:]
-            stop_loss_price = min(recent_lows) - (spread * 2)
-        else:
-            entry_trigger_price = neckline_price - spread  # Sell stop below neckline
-            recent_highs = entry_highs[-10:]
-            stop_loss_price = max(recent_highs) + (spread * 2)
+        # Use HTF breakout index for neckline trendline (which was created on HTF)
+        neckline_price = pattern.neckline.price_at(breakout_idx)
 
-    elif pattern.upper_line and pattern.lower_line:
-        # Wedge/Flag/Pennant with two trendlines
-        if is_bullish:
-            # Break above upper trendline
-            entry_trigger_price = pattern.upper_line.price_at(len(entry_candles) - 1) + spread
-            # Stop below lower trendline or recent low
-            recent_lows = entry_lows[-5:]
-            stop_loss_price = min(min(recent_lows), pattern.lower_line.price_at(len(entry_candles) - 1)) - (spread * 2)
-        else:
-            # Break below lower trendline
-            entry_trigger_price = pattern.lower_line.price_at(len(entry_candles) - 1) - spread
-            recent_highs = entry_highs[-5:]
-            stop_loss_price = max(max(recent_highs), pattern.upper_line.price_at(len(entry_candles) - 1)) + (spread * 2)
+    if neckline_price is None:
+        return None
 
+    # 1. MARK: Neckline break reference (from HTF breakout)
+    neckline_break_price = breakout_price
+    neckline_break_time = breakout_time
+
+    # Slice entry_candles to only include candles AFTER the neckline break time
+    # This ensures we only look at LTF price action AFTER the HTF neckline break
+    post_break_candles = [c for c in entry_candles if c.time >= neckline_break_time]
+
+    if len(post_break_candles) < 30:
+        # Not enough LTF data after neckline break
+        return None
+
+    # 2. CHOCH DETECTION on LTF (using only post-break candles)
+    choch_info = _detect_choch(post_break_candles, pattern.direction)
+    if not choch_info:
+        # CHOCH not yet occurred on LTF - not ready
+        return None
+
+    choch_price = choch_info["break_price"]
+    choch_time = choch_info["break_time"]
+
+    # 3. PULLBACK DETECTION after CHOCH (using post-break candles)
+    pullback_info = _detect_pullback(post_break_candles, choch_info, neckline_price, pattern_direction, pip)
+    if not pullback_info:
+        # Pullback not yet completed - not ready
+        return None
+
+    pullback_price = pullback_info["pullback_price"]
+    pullback_time = pullback_info["pullback_time"]
+
+    # 6. ENTRY: Stop order at pullback completion
+    if is_bullish:
+        entry_trigger_price = pullback_info["confirmation_price"] + spread
+        # Stop below pullback low
+        recent_lows = [c.low for c in post_break_candles[-10:]]
+        stop_loss_price = min(recent_lows) - (spread * 2)
     else:
-        # Fallback: use pattern breakout price
-        if is_bullish:
-            entry_trigger_price = breakout_price + spread
-            recent_lows = entry_lows[-10:]
-            stop_loss_price = min(recent_lows) - (spread * 2)
-        else:
-            entry_trigger_price = breakout_price - spread
-            recent_highs = entry_highs[-10:]
-            stop_loss_price = max(recent_highs) + (spread * 2)
+        entry_trigger_price = pullback_info["confirmation_price"] - spread
+        recent_highs = [c.high for c in post_break_candles[-10:]]
+        stop_loss_price = max(recent_highs) + (spread * 2)
 
     if entry_trigger_price is None or stop_loss_price is None:
         return None
 
-    # Validate stop is not too tight (at least 5 pips)
+    # Validate stop distance
     stop_distance = abs(entry_trigger_price - stop_loss_price)
     stop_distance_pips = stop_distance / pip if pip > 0 else 0
 
     if stop_distance_pips < 5:
         return None
 
-    # Calculate take profit based on pattern height (measured move)
+    # Take profit based on pattern height (measured move)
     pattern_height = pattern.height_pips * pip
     if is_bullish:
         take_profit_price = entry_trigger_price + pattern_height
@@ -134,48 +327,45 @@ def refine_entry_on_lower_tf(
     rr = reward / risk if risk > 0 else 0
 
     if rr < min_rr:
-        # Try to adjust TP to meet min RR
         if is_bullish:
             take_profit_price = entry_trigger_price + (risk * min_rr)
         else:
             take_profit_price = entry_trigger_price - (risk * min_rr)
         rr = min_rr
 
-    # Final validation: entry must be reasonable distance from current price
-    current_price = entry_closes[-1]
-    entry_distance = abs(entry_trigger_price - current_price)
+    # Final validation - evaluate at pullback confirmation time, not current time
+    confirmation_price = pullback_info["confirmation_price"]
+    entry_distance = abs(entry_trigger_price - confirmation_price)
     entry_distance_pips = entry_distance / pip if pip > 0 else 0
 
-    # Entry should be within 50 pips of current price (not chasing)
     if entry_distance_pips > 50:
         return None
 
     # Chart bands for visualization
     chart_bands = []
-    if pattern.neckline:
-        chart_bands.append((
-            pattern.neckline.price_at(len(entry_candles) - 1) - 5 * pip,
-            pattern.neckline.price_at(len(entry_candles) - 1) + 5 * pip,
-            "yellow",
-            "Neckline"
-        ))
-    if pattern.upper_line:
-        chart_bands.append((
-            pattern.upper_line.price_at(len(entry_candles) - 1) - 3 * pip,
-            pattern.upper_line.price_at(len(entry_candles) - 1) + 3 * pip,
-            "red" if not is_bullish else "green",
-            "Upper Trendline"
-        ))
-    if pattern.lower_line:
-        chart_bands.append((
-            pattern.lower_line.price_at(len(entry_candles) - 1) - 3 * pip,
-            pattern.lower_line.price_at(len(entry_candles) - 1) + 3 * pip,
-            "green" if is_bullish else "red",
-            "Lower Trendline"
-        ))
+    # Neckline reference
+    chart_bands.append((
+        neckline_price - 5 * pip,
+        neckline_price + 5 * pip,
+        "yellow",
+        "Neckline (HTF break)"
+    ))
+    # CHOCH level
+    chart_bands.append((
+        choch_info["choch_price"] - 3 * pip,
+        choch_info["choch_price"] + 3 * pip,
+        "orange",
+        f"CHOCH ({choch_info['choch_type']})"
+    ))
+    # Pullback level
+    chart_bands.append((
+        pullback_price - 3 * pip,
+        pullback_price + 3 * pip,
+        "cyan",
+        f"Pullback ({pullback_info['pullback_type']})"
+    ))
 
-    # Confidence based on pattern confidence and entry quality
-    entry_confidence = min(0.95, pattern.confidence * 0.9 + 0.1)
+    entry_confidence = min(0.95, 0.85 + 0.1)  # High confidence for CHOCH+pullback
 
     return RefinedEntry(
         direction=direction,
@@ -186,4 +376,11 @@ def refine_entry_on_lower_tf(
         order_type=order_type,
         chart_bands=chart_bands,
         confidence=entry_confidence,
+        neckline_break_price=neckline_break_price,
+        neckline_break_time=neckline_break_time,
+        choch_price=choch_price,
+        choch_time=choch_time,
+        pullback_price=pullback_price,
+        pullback_time=pullback_time,
+        entry_method="choch_pullback",
     )
