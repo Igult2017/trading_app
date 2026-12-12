@@ -364,6 +364,17 @@ const UsersSection = ({ bp, apiUsers, setApiUsers, getAdminToken }: { bp: any; a
     setApiUsers((prev: any[]) => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
   };
 
+  const handleBanUser = async (userId: string, action: 'ban' | 'unban') => {
+    const token = await getAdminToken();
+    if (!token) return;
+    await fetch(`/api/admin/users/${userId}/ban`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action }),
+    });
+    setApiUsers((prev: any[]) => prev.map(u => u.id === userId ? { ...u, status: action === 'ban' ? 'Banned' : 'Active' } : u));
+  };
+
   const handleDeleteUser = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -442,8 +453,8 @@ const UsersSection = ({ bp, apiUsers, setApiUsers, getAdminToken }: { bp: any; a
                   </td>
                   <td style={{ padding: '13px 16px', whiteSpace: 'nowrap' }}>
                     {u.country ? (
-                      <span style={{ color: C.muted, fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <FlagImg country={u.country} size={20} /> {u.country.toUpperCase()}
+                      <span style={{ color: C.muted, fontSize: '13px', fontWeight: 600 }}>
+                        {toTitleCase(u.country)}
                       </span>
                     ) : <span style={{ color: '#1b2840', fontSize: '13px' }}>—</span>}
                   </td>
@@ -470,10 +481,16 @@ const UsersSection = ({ bp, apiUsers, setApiUsers, getAdminToken }: { bp: any; a
                             style={{ ...btn, display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', background: u.plan === p ? 'rgba(0,200,224,0.1)' : 'transparent', color: u.plan === p ? C.indigoL : '#607898', border: 'none', fontSize: '13px' }}>Plan: {p}</button>
                         ))}
                         <div style={{ borderTop: `1px solid ${C.border}`, margin: '4px 0' }} />
-                        {(['Active', 'Inactive', 'Banned'] as const).map(s => (
-                          <button key={s} onClick={() => { updateProfile(u.id, { status: s }); setMenuOpenId(null); }}
-                            style={{ ...btn, display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', background: u.status === s ? 'rgba(0,200,224,0.1)' : 'transparent', color: u.status === s ? C.indigoL : STATUS_COLOR[s], border: 'none', fontSize: '13px' }}>Status: {s}</button>
-                        ))}
+                        <button onClick={() => { updateProfile(u.id, { status: 'Active' }); setMenuOpenId(null); }}
+                          style={{ ...btn, display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', background: u.status === 'Active' ? 'rgba(0,200,224,0.1)' : 'transparent', color: u.status === 'Active' ? C.indigoL : STATUS_COLOR['Active'], border: 'none', fontSize: '13px' }}>Status: Active</button>
+                        <button onClick={() => { updateProfile(u.id, { status: 'Inactive' }); setMenuOpenId(null); }}
+                          style={{ ...btn, display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', background: u.status === 'Inactive' ? 'rgba(0,200,224,0.1)' : 'transparent', color: u.status === 'Inactive' ? C.indigoL : STATUS_COLOR['Inactive'], border: 'none', fontSize: '13px' }}>Status: Inactive</button>
+                        <button onClick={() => { handleBanUser(u.id, 'ban'); setMenuOpenId(null); }}
+                          style={{ ...btn, display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', background: u.status === 'Banned' ? 'rgba(220,38,38,0.1)' : 'transparent', color: u.status === 'Banned' ? C.redL : C.redL, border: 'none', fontSize: '13px' }}>Ban User</button>
+                        {u.status === 'Banned' && (
+                          <button onClick={() => { handleBanUser(u.id, 'unban'); setMenuOpenId(null); }}
+                            style={{ ...btn, display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', background: 'rgba(16,185,129,0.1)', color: C.greenL, border: 'none', fontSize: '13px' }}>Unban User</button>
+                        )}
                         <div style={{ borderTop: `1px solid ${C.border}`, margin: '4px 0' }} />
                         <button onClick={() => { handleRoleChange(u.id, u.role === 'admin' ? 'user' : 'admin'); setMenuOpenId(null); }}
                           style={{ ...btn, display: 'block', width: '100%', textAlign: 'left', padding: '9px 14px', background: 'transparent', color: C.amberL, border: 'none', fontSize: '13px' }}>
