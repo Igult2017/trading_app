@@ -66,6 +66,21 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.7146456637488384,
+      "avg_quality": 0.7154855458294613,
+      "avg_height_pips": 106.46944444444583,
+      "confidences": [
+        0.7146456637488384
+      ]
     }
   },
   "EUR/USD_H1": {
@@ -135,6 +150,21 @@
       "confidences": [
         0.5593868224533064
       ]
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.6854598354037345,
+      "avg_quality": 0.6181994513457817,
+      "avg_height_pips": 66.70535714285552,
+      "confidences": [
+        0.6854598354037345
+      ]
     }
   },
   "GBP/USD_H4": {
@@ -199,6 +229,21 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.6960328393516856,
+      "avg_quality": 0.6534427978389519,
+      "avg_height_pips": 120.02222222222247,
+      "confidences": [
+        0.6960328393516856
+      ]
     }
   },
   "GBP/USD_H1": {
@@ -270,6 +315,21 @@
       "confidences": [
         0.5979169110740892
       ]
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.6931924775068533,
+      "avg_quality": 0.6439749250228444,
+      "avg_height_pips": 76.74444444444761,
+      "confidences": [
+        0.6931924775068533
+      ]
     }
   },
   "GBP/JPY_H4": {
@@ -324,6 +384,21 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bullish": 1
+      },
+      "by_direction": {
+        "bullish": 1
+      },
+      "avg_confidence": 0.6995604704485463,
+      "avg_quality": 0.6652015681618211,
+      "avg_height_pips": 163.90138888888828,
+      "confidences": [
+        0.6995604704485463
+      ]
     }
   },
   "GBP/JPY_H1": {
@@ -383,6 +458,21 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.7022907459873907,
+      "avg_quality": 0.6743024866246357,
+      "avg_height_pips": 86.11818181818478,
+      "confidences": [
+        0.7022907459873907
+      ]
     }
   },
   "USD/JPY_H4": {
@@ -440,6 +530,21 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bullish": 1
+      },
+      "by_direction": {
+        "bullish": 1
+      },
+      "avg_confidence": 0.7158016664745803,
+      "avg_quality": 0.7193388882486009,
+      "avg_height_pips": 88.154545454546,
+      "confidences": [
+        0.7158016664745803
+      ]
     }
   },
   "USD/JPY_H1": {
@@ -503,6 +608,21 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bullish": 1
+      },
+      "by_direction": {
+        "bullish": 1
+      },
+      "avg_confidence": 0.7191382540239553,
+      "avg_quality": 0.7304608467465175,
+      "avg_height_pips": 46.2600000000009,
+      "confidences": [
+        0.7191382540239553
+      ]
     }
   },
   "XAU/USD_H1": {
@@ -579,6 +699,21 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.7046597537235886,
+      "avg_quality": 0.6821991790786285,
+      "avg_height_pips": 763.4545454545514,
+      "confidences": [
+        0.7046597537235886
+      ]
     }
   },
   "AUD/USD_H1": {
@@ -646,6 +781,21 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.7148549040051692,
+      "avg_quality": 0.716183013350564,
+      "avg_height_pips": 32.23666666666847,
+      "confidences": [
+        0.7148549040051692
+      ]
     }
   },
   "NZD/USD_H1": {
@@ -713,6 +863,21 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.7059931224754833,
+      "avg_quality": 0.6866437415849443,
+      "avg_height_pips": 21.72727272727326,
+      "confidences": [
+        0.7059931224754833
+      ]
     }
   },
   "US100_H4": {
@@ -775,6 +940,15 @@
       ]
     },
     "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "rectangles": {
       "total": 0,
       "by_type": {},
       "by_direction": {},
@@ -846,6 +1020,15 @@
       ]
     },
     "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "rectangles": {
       "total": 0,
       "by_type": {},
       "by_direction": {},
@@ -933,6 +1116,15 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
     }
   },
   "US30_H1": {
@@ -990,6 +1182,21 @@
       "avg_quality": 0,
       "avg_height_pips": 0,
       "confidences": []
+    },
+    "rectangles": {
+      "total": 1,
+      "by_type": {
+        "rectangle_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.711489568064021,
+      "avg_quality": 0.7049652268800701,
+      "avg_height_pips": 444.8974999999991,
+      "confidences": [
+        0.711489568064021
+      ]
     }
   }
 }

@@ -28,6 +28,8 @@ class PatternType(Enum):
     INVERSE_HS        = "inverse_head_shoulders"
     PENNANT_BULLISH   = "pennant_bullish"
     PENNANT_BEARISH   = "pennant_bearish"
+    RECTANGLE_BULLISH = "rectangle_bullish"
+    RECTANGLE_BEARISH = "rectangle_bearish"
 
 
 class PatternDirection(Enum):
@@ -892,4 +894,160 @@ def detect_pennants(
 
     log.info(f"[CX Pennant] Detected {pattern.pattern_type.value} at bar {window_end}, "
              f"confidence={pattern.confidence:.2f}, pole={pole_height_pips:.1f}pips, conv={convergence_ratio:.2f}")
+    return [pattern]
+
+
+# ═════════════════════════════════════════════════════════════════════════════════
+# RECTANGLE DETECTOR (horizontal parallel lines — support/resistance)
+# Based on "Mastering Chart Patterns" Ch 7: Rectangle = horizontal parallel lines
+# Continuation or reversal; multiple touches on both lines; breakout confirms
+# ═════════════════════════════════════════════════════════════════════════════════
+
+def detect_rectangles(
+    candles: list,
+    pip: float,
+    min_bars: int = 20,
+    max_bars: int = 150,
+    min_touches: int = 2,
+    tolerance_pips: float = 3.0,  # Wider tolerance for real market noise
+    breakout_confirm_bars: int = 3,
+) -> list[ChartPattern]:
+    """
+    Detect Rectangle patterns (horizontal support/resistance).
+    Rectangle = price bouncing between horizontal support and resistance.
+    Breakout above resistance = bullish; below support = bearish.
+    """
+    if len(candles) < min_bars:
+        return []
+
+    highs = np.array([c.high for c in candles])
+    lows = np.array([c.low for c in candles])
+    closes = np.array([c.close for c in candles])
+
+    high_idx, low_idx = _find_pivot_points(highs, lows, left=5, right=5)
+
+    window_end = len(candles) - 1
+    window_start = max(0, window_end - max_bars)
+
+    high_idx = high_idx[(high_idx >= window_start) & (high_idx <= window_end)]
+    low_idx = low_idx[(low_idx >= window_start) & (low_idx <= window_end)]
+
+    if len(high_idx) < 3 or len(low_idx) < 3:
+        return []
+
+    # Get pivot prices
+    pivot_highs = np.array([c.high for c in candles])[high_idx]
+    pivot_lows = np.array([c.low for c in candles])[low_idx]
+
+    # Calculate horizontal levels as mean of pivot highs/lows
+    avg_high = np.mean(pivot_highs)
+    avg_low = np.mean(pivot_lows)
+
+    # Quality: how close are pivots to the horizontal lines? (R² equivalent for horizontal)
+    # For horizontal line, R² = 1 - (variance around mean / variance around line)
+    # Since line is horizontal at mean, this is 1 - (var / var) = 0... wait
+    # Better: use coefficient of determination for horizontal fit
+    # R² = 1 - SS_res/SS_tot where SS_res = sum((y - mean)^2) and SS_tot = sum((y - mean)^2)
+    # For horizontal line at mean: R² = 0. We need a different measure.
+    
+    # Use: quality = 1 - (std_dev / range) for each level
+    high_std = np.std(pivot_highs)
+    low_std = np.std(pivot_lows)
+    high_range = np.max(pivot_highs) - np.min(pivot_highs) if len(pivot_highs) > 1 else 1
+    low_range = np.max(pivot_lows) - np.min(pivot_lows) if len(pivot_lows) > 1 else 1
+    
+    high_quality = max(0.0, 1.0 - (high_std / (high_range + 1e-10)))
+    low_quality = max(0.0, 1.0 - (low_std / (low_range + 1e-10)))
+    quality = (high_quality + low_quality) / 2
+
+    if quality < 0.5:  # Minimum quality threshold
+        return []
+
+    # Create horizontal trendlines at mean levels
+    window_end = len(candles) - 1
+    window_start = max(0, window_end - max_bars)
+
+    upper_line = TrendLine(
+        start_idx=window_start, start_price=avg_high,
+        end_idx=window_end, end_price=avg_high,
+        slope=0.0, intercept=avg_high,
+    )
+    lower_line = TrendLine(
+        start_idx=window_start, start_price=avg_low,
+        end_idx=window_end, end_price=avg_low,
+        slope=0.0, intercept=avg_low,
+    )
+
+    # Count touches on horizontal lines
+    upper_touches = _count_touches(candles, upper_line, tolerance_pips, pip)
+    lower_touches = _count_touches(candles, lower_line, tolerance_pips, pip)
+
+    if upper_touches < min_touches or lower_touches < min_touches:
+        return []
+
+    # Rectangle height
+    rect_height = avg_high - avg_low
+    rect_height_pips = rect_height / pip if pip > 0 else 0
+
+    if rect_height_pips < 10:  # Minimum rectangle height
+        return []
+
+    # Check for breakout in recent bars
+    breakout_idx = None
+    breakout_price = None
+    breakout_direction = None
+
+    # Check recent bars for breakout
+    for i in range(window_end - breakout_confirm_bars + 1, window_end + 1):
+        if closes[i] > avg_high + tolerance_pips * pip:
+            breakout_idx = i
+            breakout_price = closes[i]
+            breakout_direction = "bullish"
+            break
+        elif closes[i] < avg_low - tolerance_pips * pip:
+            breakout_idx = i
+            breakout_price = closes[i]
+            breakout_direction = "bearish"
+            break
+
+    if breakout_idx is None:
+        # No breakout yet — still valid pattern but lower confidence
+        recent_closes = closes[window_end - 5:window_end + 1]
+        if np.mean(recent_closes) > (avg_high + avg_low) / 2:
+            breakout_direction = "bullish"
+        else:
+            breakout_direction = "bearish"
+        breakout_idx = window_end
+        breakout_price = closes[window_end]
+
+    if breakout_direction == "bullish":
+        pattern_type = PatternType.RECTANGLE_BULLISH
+        direction = PatternDirection.BULLISH
+    else:
+        pattern_type = PatternType.RECTANGLE_BEARISH
+        direction = PatternDirection.BEARISH
+
+    # Height for measured move = rectangle height
+    height_pips = rect_height_pips
+    width_bars = window_end - window_start
+
+    pattern = ChartPattern(
+        pattern_type=pattern_type,
+        direction=direction,
+        timeframe="",
+        entry_tf="",
+        start_idx=window_start,
+        end_idx=breakout_idx if breakout_idx else window_end,
+        height_pips=height_pips,
+        width_bars=width_bars,
+        confidence=min(0.9, 0.5 + quality * 0.3),
+        quality=quality,
+        upper_line=upper_line,
+        lower_line=lower_line,
+        breakout_idx=breakout_idx,
+        breakout_price=breakout_price,
+    )
+
+    log.info(f"[CX Rectangle] Detected {pattern.pattern_type.value} at bar {window_end}, "
+             f"confidence={pattern.confidence:.2f}, height={height_pips:.1f}pips, touches=U{upper_touches}L{lower_touches}, quality={quality:.2f}")
     return [pattern]

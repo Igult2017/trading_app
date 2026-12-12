@@ -29,6 +29,7 @@ from strategies.cx_patterns import (
     detect_double_top_bottom,
     detect_head_shoulders,
     detect_pennants,
+    detect_rectangles,
     PatternType,
     PatternDirection,
 )
@@ -205,12 +206,18 @@ def run_backtest():
                                       min_bars=8, max_bars=40)
         print_stats(symbol, tf, "PENNANTS", pennant_stats)
         
+        # 6. Rectangles
+        rect_stats = test_detector(detect_rectangles, "RECTANGLES", candles_2y, pip,
+                                   min_bars=20, max_bars=150, tolerance_pips=3.0)
+        print_stats(symbol, tf, "RECTANGLES", rect_stats)
+        
         all_results[f"{symbol}_{tf}"] = {
             "wedges": wedge_stats,
             "flags": flag_stats,
             "double_tb": dt_stats,
             "hs": hs_stats,
             "pennants": pennant_stats,
+            "rectangles": rect_stats,
         }
     
     # Summary
@@ -223,7 +230,7 @@ def run_backtest():
         for det_name, stats in results.items():
             totals[det_name] += stats["total"]
     
-    for det_name in ["wedges", "flags", "double_tb", "hs", "pennants"]:
+    for det_name in ["wedges", "flags", "double_tb", "hs", "pennants", "rectangles"]:
         print(f"  {det_name.upper()}: {totals[det_name]} total patterns")
     
     # Save detailed results

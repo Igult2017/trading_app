@@ -86,6 +86,7 @@ class CXStrategy(BaseStrategy):
             detect_double_top_bottom,
             detect_head_shoulders,
             detect_pennants,
+            detect_rectangles,
         )
         from strategies.cx_entry import refine_entry_on_lower_tf
 
@@ -147,6 +148,13 @@ class CXStrategy(BaseStrategy):
             p.entry_tf  = TF.M5
             h4_patterns.append(p)
 
+        # Rectangles on 4HR
+        rectangles = detect_rectangles(h4_closed, pip, min_bars=20, max_bars=150)
+        for r in rectangles:
+            r.timeframe = TF.H4
+            r.entry_tf  = TF.M5
+            h4_patterns.append(r)
+
         # ─────────────────────────────────────────────────────────────────
         # 1HR PATTERNS → 1M ENTRY
         # ─────────────────────────────────────────────────────────────────
@@ -181,6 +189,13 @@ class CXStrategy(BaseStrategy):
             p.timeframe = TF.H1
             p.entry_tf  = TF.M1
             h1_patterns.append(p)
+
+        # Rectangles on 1HR
+        rectangles = detect_rectangles(h1_closed, pip, min_bars=20, max_bars=120)
+        for r in rectangles:
+            r.timeframe = TF.H1
+            r.entry_tf  = TF.M1
+            h1_patterns.append(r)
 
         # ─────────────────────────────────────────────────────────────────
         # REFINE ENTRIES ON LOWER TIMEFRAMES
