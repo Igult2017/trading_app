@@ -173,7 +173,7 @@ def _could_trade(h1_closed: list[Candle], bullish: bool, symbol: str,
     w_with = w + ([forming_bar] if forming_bar is not None else [])
 
     # A BREAKOUT FROM A RANGING BAND (his rules, 23 Nov 2026) — the SAME function the entry asks first.
-    b, why_b = vix1_breakout.entry(h1_with, w_with, st, _H1_SWING_N, symbol, news=news)
+    b, why_b = vix1_breakout.entry(h1_with, w_with, _H1_SWING_N, symbol, news=news)
     if b is not None or why_b is not None:
         return b is not None and b.bullish == bullish
 

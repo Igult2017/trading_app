@@ -1,16 +1,13 @@
-"""VIX.1 — the change-of-character route (`vix1_choch`), the one place a pullback is not asked for.
+"""VIX.1 — the change-of-character route (`vix1_choch`): a break AGAINST a trend, traded on momentum, no swings.
 
-THE RULE UNDER TEST, in his words (2026-08-15):
+THE RULES UNDER TEST, his words of 23 Nov 2026 (they replaced the 14 Sep switch, the count, the history minimum and
+the "out of a RANGE/CHOP we don't trade" refusal — a break out of a ranging market is `vix1_breakout`'s, its own test):
 
-    "When the break happens, we only trade if the candle is a momentum candle... However, if the
-     break is not a momentum candle or arising from a choppy or a ranging market we don't trade."
-    "the momentum candle might not be the one that caused the structure change... when we find a
-     momentum candle in that event even if there is no pullback we take a trade."
-    "A CHOCH is not a qualification for momentum — we are only trading if or when momentum develops
-     in it along the way. So after the breakout has happened for a while we can start using the
-     pullback rule."
-    "a pullback ends when CHOCH begins. So until a move is considered CHOCH it is still a pullback
-     no matter how deep."
+    "There is a rule that when the first candle that causes CHOCH is a qualifying momentum candle we take trade if
+     not we wait."
+    "in a CHOCH we dont need those swings because by the time we get the swings the momentum has died."
+    "that first candle that caused CHOCH or breakout must qualify by standard not by memory or margin of error"
+    "I clearly said the first candle." — and "We wait for a momentum candle. It can come before pullback or after."
 
 THE ACCEPTANCE CASE IS HIS OWN CHART — EUR/USD 28 Jul 2026, the one he marked in images 4 and 5, on
 real cTrader bars and through the REAL `detect_bias`. Before this route existed it was refused at
@@ -33,14 +30,6 @@ from core.types import TF
 
 s = Suite("VIX.1 — the change-of-character route")
 H1_COUNT = Vix1Strategy.candle_counts[TF.H1]
-
-# THE UPWARD EXEMPTION IS SWITCHED OFF SINCE 2026-09-14 — his instruction: "enable pullback to uptrend
-# the same way we have a pullback after first trend run in the downtrend". Everything in this file
-# tests the ROUTE ITSELF (its conditions, its window, its guards), so it runs with the switch ON: that
-# proves the route is intact and one line from being restored. What the DEFAULT does is asserted at
-# the bottom of this file, and stage by stage in test_choch_bearish_proof.py.
-vix1_choch._EXEMPT_UP_TURNS = True
-
 
 def at_chart_time(bars, y, m, d, hh):
     """Index of the bar whose CHART time (UTC+3, his screen) is this. -1 if absent."""
@@ -68,8 +57,8 @@ else:
             s.check("...the market it broke out of was TRENDING", b.regime.kind, "trend")
             s.check("...the reason names the level he drew (1.13732)",
                     "1.13732" in b.reason, True)
-            s.check("...and says no pullback was waited for",
-                    "without waiting for a pullback" in b.reason, True)
+            s.check("...and says no swings were needed (his 23 Nov rule)",
+                    "no swings needed" in b.reason, True)
 
         # THE EXEMPTION MUST SWITCH OFF. At 20:00 the uptrend confirms, so his pullback rule is back
         # in force — and it refuses, which is CORRECT: "after the breakout has happened for a while
@@ -112,7 +101,8 @@ UP = [(1.1050, 10), (1.1025, 5), (1.1075, 10), (1.1050, 5), (1.1100, 10),
 # window · the history and chop guards) still applies — but only to a turn UP, because a turn DOWN
 # now stops at the new rule before reaching any of them. So the cases moved to the direction where
 # the code path actually runs. THE COVERAGE IS THE SAME; only the fixture's direction changed.
-# The bearish case gets its own assertion below, and its own file: `test_choch_bearish_proof.py`.
+# The bearish case gets its own assertion below. (`test_choch_bearish_proof.py` — the 25 Aug 'prove itself' rule —
+# was deleted 23 Nov 2026: his new rule needs no swings.)
 DOWN = [(1.1100, 10), (1.1125, 5), (1.1075, 10), (1.1100, 5), (1.1050, 10),
         (1.1075, 5), (1.1025, 10), (1.1050, 5), (1.1000, 10), (1.1042, 8)]
 
@@ -125,7 +115,7 @@ def state_of(bars):
 
 def entry_for(bars, turns=None):
     w, t, tn = state_of(bars)
-    return choch_entry(w, bars, t, tn if turns is None else turns, _H1_SWING_N, "EUR/USD")
+    return choch_entry(w, bars, t, _H1_SWING_N, "EUR/USD")
 
 
 # 1. THE BREAK IS ITSELF A BIG CANDLE -> trades. (Bodies in the staircase are ~5 pips, so the
@@ -160,7 +150,7 @@ _, tq, _ = state_of(quiet)
 s.check("the small break still counts as a change of character", tq.pending, 1)
 bias_q, why_q = entry_for(quiet)
 s.check("a change of character with NO momentum is refused", bias_q is None, True)
-s.check("...and says so", "no momentum candle that way yet" in why_q, True)
+s.check("...and says it is waiting for a momentum candle", "waiting for a momentum candle" in why_q, True)
 
 # 3. A BIG CANDLE THAT PREDATES THE BREAK -> refused. It is evidence for the move just reversed.
 PRE = DOWN[:-1] + [(1.1010, 3)]
@@ -180,8 +170,8 @@ bias_p, why_p = entry_for(pre)
 # momentum candle but the RUN it belongs to started before the break — a run spanning the break.
 # What matters here is the refusal, so that is what is asserted.
 s.check("a big candle from BEFORE the break does not qualify", bias_p is None, True)
-s.check("...and the reason names the missing CURRENT momentum candle",
-        "no momentum candle that way yet" in why_p, True)
+s.check("...and the reason says it is still waiting for a momentum candle AFTER the break",
+        "waiting for a momentum candle" in why_p, True)
 
 # 4. NO PENDING TURN AT ALL -> the route never answers.
 plain = zigzag(DOWN[:-1], start=1.1150)
@@ -218,45 +208,17 @@ s.check("an injected pullback SWING no longer changes the answer — candles dec
         (bias_pb is None) == (entry_for(fires)[0] is None), True)
 s.check("...and the reason is the same either way", why_pb, entry_for(fires)[1])
 
-# ── THE CHOP / RANGE FILTER, ON REAL BARS ────────────────────────────────────────────────────────
-# His answer (a): "if the break is... arising from a choppy or a ranging market we don't trade."
-# Measured over 12 months this refuses 153 hours on EUR/USD, so a bounded slice contains some.
-if eur:
-    end = at_chart_time(eur, 2026, 7, 31, 23)
-    reasons = set()
-    if end > 0:
-        for i in range(max(H1_COUNT, end - 700), end):
-            w, t, tn = state_of(eur[max(0, i - H1_COUNT):i + 1])
-            if t.pending == 0:
-                continue
-            _, why_i = choch_entry(w, eur[max(0, i - H1_COUNT):i + 1], t, tn,
-                                   _H1_SWING_N, "EUR/USD")
-            if "came out of a" in why_i:
-                reasons.add(why_i.split("came out of a ")[1].split(" market")[0])
-    s.check("real bars show breaks refused for the market they came out of",
-            bool(reasons & {"CHOP", "RANGE"}), True)
-    print(f"      (kinds seen in that slice: {sorted(reasons) or 'none'})")
+# ── A BREAK OUT OF A RANGING MARKET IS NOT THIS ROUTE'S (23 Nov 2026) ─────────────────────────────────────────────
+# The old refusal "it came out of a RANGE/CHOP market" is gone: that case is a breakout from his band, traded by
+# `vix1_breakout` (tests/vix1/test_breakout.py). When the trend engine marks a pending turn as a range breakout, this
+# route hands it over instead of deciding it.
+_w2, _t2, _ = state_of(fires)
+_t2.breakout = 1
+bias_rb, why_rb = choch_entry(_w2, fires, _t2, _H1_SWING_N, "EUR/USD")
+s.check("a pending turn marked as a RANGE breakout is handed to the breakout rule", (bias_rb, "breakout rule" in why_rb),
+        (None, True))
 
 # ── TEETH ────────────────────────────────────────────────────────────────────────────────────────
-# Each guard must be able to REFUSE something it currently allows, or it is decoration.
-_real_min = vix1_choch._MIN_BEFORE
-vix1_choch._MIN_BEFORE = 10_000                      # demand impossible history
-bias_t, why_t = entry_for(fires)
-vix1_choch._MIN_BEFORE = _real_min
-s.teeth("the history requirement", bias_t is None and "too little history" in why_t)
-
-# The regime filter: make the market read CHOP and confirm the same trade is then refused.
-#
-# NOT by patching the constant `TREND` — `classify` builds its verdict from that same constant, so
-# patching it moves BOTH sides of the comparison and the guard passes regardless. That version of
-# this case failed here, which is the whole reason teeth exist.
-_real_classify = vix1_choch.vix1_regime.classify
-vix1_choch.vix1_regime.classify = lambda *a, **k: vix1_choch.vix1_regime.Regime(
-    vix1_choch.vix1_regime.CHOP, "forced by the test")
-bias_r, why_r = entry_for(fires)
-vix1_choch.vix1_regime.classify = _real_classify
-s.teeth("the chop/range filter", bias_r is None and "came out of a CHOP market" in why_r)
-
 # And the whole route: with it stubbed out, his own chart must go back to producing nothing.
 if eur and i17 > 0:
     _real_entry = vix1_choch.choch_entry
@@ -266,34 +228,32 @@ if eur and i17 > 0:
     _vb.vix1_choch.choch_entry = _real_entry
     s.teeth("his 28 Jul trade depends on this route", b_off is None)
 
-# ── THE DEFAULT SINCE 2026-09-14: THE UPWARD EXEMPTION IS OFF ────────────────────────────────────
-# Everything above ran with the switch ON. With it OFF — the live setting — a turn up gets no shortcut,
-# so the synthetic break and his own 28 Jul chart must both be refused on the break itself.
+# ── HIS 23 NOV RULES: THE FIRST CANDLE BY STANDARD, ELSE WAIT FOR A MOMENTUM CANDLE ─────────────────────────────
 print()
-print("DEFAULT (switch OFF, live since 2026-09-14) — a turn up must prove itself first")
-vix1_choch._EXEMPT_UP_TURNS = False
-bias_def, why_def = entry_for(fires)
-# HIS 19 NOV RULE: with the switch OFF there is still no blanket shortcut — the BREAK candle must qualify on its own.
-s.check("the 25-pip break candle (a momentum candle on its own) IS traded on the break (19 Nov rule)",
-        bias_def is not None and bias_def.bullish, True)
-_real_bc = vix1_choch.vix1_break_candle.refusal
-vix1_choch.vix1_break_candle.refusal = lambda *a, **k: "forced refusal"
+print("HIS 23 NOV RULES — the first candle by standard + stomach; else a later momentum candle, no swings")
+from strategies import vix1_breakout as _vbo                                  # noqa: E402
+_real_mom = _vbo.is_momentum_candle
+_vbo.is_momentum_candle = lambda *a, **k: False                                # the break candle is NOT by standard
 bias_forced, why_forced = entry_for(fires)
-vix1_choch.vix1_break_candle.refusal = _real_bc
-s.teeth("the break-candle rule is what decides it on this route (forced to refuse → no trade)",
-        bias_forced is None and "forced refusal" in why_forced)
-# A SMALL break candle followed by a big one, nothing pulled back: the old rule traded the 3rd candle; the new one
-# refuses — the break candle itself did not qualify.
+_vbo.is_momentum_candle = _real_mom
+s.teeth("the first-candle-by-standard rule decides the break candle (forced not standard → waits)",
+        bias_forced is None and "waiting for a momentum candle" in why_forced)
+# A SMALL break candle, then a 30-pip momentum candle, nothing pulled back: "if not we wait" — and the momentum candle
+# that comes is traded (qualified the normal way). The 19 Nov rule refused this; his 23 Nov rule trades it.
 small_then_big = (zigzag(DOWN, start=1.1150)
                   + [body(1.1042, 1.1052, tf="H1", t=200, wick_up=0.00005, wick_dn=0.00005),
                      body(1.1052, 1.1056, tf="H1", t=201, wick_up=0.00002, wick_dn=0.00002),
                      body(1.1056, 1.1086, tf="H1", t=202, wick_up=0.00005, wick_dn=0.00005)])
 bias_sb, why_sb = entry_for(small_then_big)
-s.check("a 10-pip break, then a 30-pip momentum candle, no pullback → REFUSED: the break candle was not a momentum "
-        "candle on its own", bias_sb is None and "on its own" in (why_sb or ""), True)
+s.check("a 10-pip break, then a 30-pip momentum candle, no pullback → TRADED on the momentum candle (his 23 Nov rule)",
+        bias_sb is not None and bias_sb.bullish and bias_sb.mc_idx == len(small_then_big) - 1, True)
+_real_q = _vbo.qualifies_for_trade
+_vbo.qualifies_for_trade = lambda *a, **k: False
+s.teeth("the later candle must qualify (forced not to → nothing traded)", entry_for(small_then_big)[0] is None)
+_vbo.qualifies_for_trade = _real_q
 if eur and i17 > 0:
     b_def = detect_bias(eur[max(0, i17 - H1_COUNT):i17 + 1], [], "EUR/USD")
-    s.check("his 28 Jul 17:00 break (13.6 pips, a momentum candle on its own) is traded through the change-of-character "
-            "route again (19 Nov rule)", b_def is not None and b_def.origin == "choch", True)
+    s.check("his 28 Jul 17:00 break (13.6 pips, a momentum candle by standard) is traded through the change-of-character "
+            "route", b_def is not None and b_def.origin == "choch", True)
 
 s.done()

@@ -64,7 +64,6 @@ TESTS = [
     # ADDED 2026-08-29 — all four had been sitting unrun since the day each shipped, which is the
     # SECOND time this list has silently lost a file (see test_choch.py above). Between them they
     # hold his three most recent rulings, so the sweep was green while none of them was being asked.
-    "test_choch_bearish_proof.py",  # 25 Aug: a turn DOWN must run, pull back and turn back down
     # ADDED 2026-09-16. His rule: a change of character is dead once the pullback takes back the level
     # it broke. Pinned on the GBP/USD 14-16 Sep event where VIX.1 bought the pullback of a new sell move.
     "test_choch_taken_back.py",     # the level a change of character broke stays armed

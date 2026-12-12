@@ -31,7 +31,6 @@ import inspect
 from _harness import Suite, load
 
 from core.types import TF
-from shared.candle_math import body_size
 from strategies import vix1_bias, vix1_choch, vix1_countwatch
 from strategies.vix1 import Vix1Strategy
 from strategies.vix1_bias import detect_bias
@@ -46,8 +45,8 @@ print()
 print("   the switch is off by default and no trading path turns it on:")
 s.check("detect_bias defaults ignore_count to False",
         inspect.signature(vix1_bias.detect_bias).parameters["ignore_count"].default, False)
-s.check("choch_entry defaults ignore_count to False",
-        inspect.signature(vix1_choch.choch_entry).parameters["ignore_count"].default, False)
+s.check("choch_entry has NO count to ignore any more (his 23 Nov rule: no count on a change of character)",
+        "ignore_count" in inspect.signature(vix1_choch.choch_entry).parameters, False)
 
 # THE ONLY PRODUCTION CALLER THAT MAY PASS True IS THE NOTIFICATION. Read off the source of every
 # strategy module, because this is about who CALLS it, which no runtime check can see.
@@ -134,21 +133,33 @@ else:
     s.check("16:00 is silent — 6.4 pips does not qualify as a momentum candle",
             vix1_countwatch.check(_win(16), [], "EUR/USD"), None)
 
-    # THE NOTE STILL FIRES — on the PULLBACK count, the only count left. A real EUR/USD hour found by searching the
-    # same file for "the entry says no, and the same entry with only the count muted says yes": 18 Jun 2026 08:00
-    # (UTC+3). This is the assertion that catches a note broken SHUT — every other check here proves silence.
-    _jun = (dt.datetime(2026, 6, 18, 8) - dt.timedelta(hours=3)).replace(tzinfo=dt.timezone.utc).timestamp()
-    _ij = next((i for i, c in enumerate(_eur) if c.time == _jun), -1)
-    s.check("his 18 Jun 08:00 (UTC+3) candle is in the data", _ij > 0, True)
+    # THE NOTE STILL FIRES — on the TREND route's pullback count, the only count left (his 23 Nov rule took the count
+    # off the change of character). A real EUR/USD hour found by searching the same file for "the entry says no, and
+    # the same entry with only the count muted says yes": 29 Aug 2025 17:00 (UTC+3), a trend BUY. This is the
+    # assertion that catches a note broken SHUT — every other check here proves silence.
+    def _ix(y, m, d, h):
+        t = (dt.datetime(y, m, d, h) - dt.timedelta(hours=3)).replace(tzinfo=dt.timezone.utc).timestamp()
+        return next((i for i, c in enumerate(_eur) if c.time == t), -1)
+    _ij = _ix(2025, 8, 29, 17)
+    s.check("29 Aug 2025 17:00 (UTC+3) is in the data", _ij > 0, True)
     if _ij > 0:
         _wj = _eur[max(0, _ij - _H1N):_ij + 1]
-        s.check("the real entry refuses 18 Jun 08:00", detect_bias(_wj, [], "EUR/USD"), None)
-        s.check("...and with ONLY the count muted it would trade (held by the PULLBACK count alone)",
-                detect_bias(_wj, [], "EUR/USD", ignore_count=True) is not None, True)
+        s.check("the real entry refuses 29 Aug 17:00", detect_bias(_wj, [], "EUR/USD"), None)
+        _sh = detect_bias(_wj, [], "EUR/USD", ignore_count=True)
+        s.check("...and with ONLY the count muted it would trade — a TREND BUY (held by the pullback count alone)",
+                (_sh is not None, _sh and _sh.origin, _sh and _sh.bullish), (True, "trend", True))
         _nj = vix1_countwatch.check(_wj, [], "EUR/USD")
         s.check("THE NOTE FIRES on a candle held only by the pullback count", _nj is not None, True)
         s.teeth("the note fires on a real count-held candle (and not on the 28 Jul candle that now trades)",
                 _nj is not None and vix1_countwatch.check(_w17, [], "EUR/USD") is None)
+    # 18 Jun 2026 08:00 (UTC+3) — the candle this used to be pinned on — was a CHANGE-OF-CHARACTER trade held by the
+    # count. Since 23 Nov that route has no count, and the liquidity void rule applies there too (his words: "The
+    # liquidity void rule applies everywhere"): price was 25% back into an 82-pip void, so it is refused for that.
+    _ik = _ix(2026, 6, 18, 8)
+    if _ik > 0:
+        _wk = _eur[max(0, _ik - _H1N):_ik + 1]
+        s.check("18 Jun 08:00 is refused even with the count muted — by the void rule, now asked on that route",
+                detect_bias(_wk, [], "EUR/USD", ignore_count=True), None)
 
 # ── 3. THE CHEAP GUARD RUNS FIRST ─────────────────────────────────────────────────────────────────
 # A candle that is not a momentum candle must cost nothing: `check` returns before the shadow call.

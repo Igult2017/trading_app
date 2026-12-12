@@ -94,10 +94,18 @@ def pick(h1: list[Candle], bi: int, side: int, symbol: str, what: str = "breakou
     return None, f"after the {what} — waiting for a momentum candle {way}"
 
 
-def entry(h1: list[Candle], window: list[Candle], tstate, n: int, symbol: str,
-          news=None) -> tuple[Bias | None, str | None]:
+def state(window: list[Candle], n: int, turns=None):
+    """The trend replayed WITH the failed-breakout memory (`trend_state(breakouts=True)`) — read by this rule only, so
+    nothing else in VIX.1 sees a different trend (his 23 Nov order: the trend route is not changed)."""
+    return trend_state(window, n=n, turns=turns if turns is not None else structure_turns(window, n), breakouts=True)
+
+
+def entry(h1: list[Candle], window: list[Candle], n: int, symbol: str, news=None,
+          turns=None) -> tuple[Bias | None, str | None]:
     """(Bias, why) to trade · (None, why) a breakout is in play but nothing trades yet · (None, None) not this
-    route's business — the other routes decide, unchanged."""
+    route's business — the other routes decide, unchanged. `turns`: the window's turning points if the caller has
+    them (they do not depend on the memory)."""
+    tstate = state(window, n, turns)
     got = find(h1, window, tstate, n)
     if got is None:
         return None, None

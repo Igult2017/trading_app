@@ -279,7 +279,7 @@ def _establish(seq: list[tuple[bool, float]]) -> tuple[int, float] | None:
     return up or down
 
 
-def trend_state(candles: list[Candle], n: int = _SWING_N, turns=None) -> TrendState:
+def trend_state(candles: list[Candle], n: int = _SWING_N, turns=None, breakouts: bool = False) -> TrendState:
     """Replay the structure and return the full state. For direction only, read `.direction`.
 
     `turns` lets a DIFFERENT source of turning points drive the same rules — pass the real-time ones
@@ -291,6 +291,12 @@ def trend_state(candles: list[Candle], n: int = _SWING_N, turns=None) -> TrendSt
     knowable the bar price closes through the candle that made it — a median of 1 bar, against a
     hard floor of 48. Everything downstream is identical, which is the point: the rules are his,
     only the eyesight changes.
+
+    `breakouts=True` — ONLY for the breakout rule (`vix1_breakout`, his 23 Nov 2026 rules): remember a breakout out
+    of a RANGING band, never let the breakout candle prove it, and undo it (band stretched) when it fails. OFF for
+    everyone else, so the trend route, the range rule and the change-of-character route read the trend EXACTLY as
+    before — measured 23 Nov: with it on for everyone it rewrote the trend history the trend route depends on (his
+    GBP/USD 14-16 Sep case read UP, his 26 Aug gold card hour read UP, EUR/USD gained a false phase).
     """
     st = TrendState()
     if len(candles) < _MIN_BARS:
@@ -447,7 +453,7 @@ def trend_state(candles: list[Candle], n: int = _SWING_N, turns=None) -> TrendSt
                 # it, so a failed breakout can be undone. Out of a trend nothing changes (his rule is for the band).
                 # RANGING BEFORE THE BREAK — read on the turning points known before this candle closed: a strong
                 # breakout candle can confirm a new turning point itself and make the range look like a trend.
-                if not took_back and ranging(st.highs[:known_h], st.lows[:known_l]):
+                if breakouts and not took_back and ranging(st.highs[:known_h], st.lows[:known_l]):
                     snap = (st.direction, st.protected, st.bos_price, st.bos_index, st.breaks, st.turn_level,
                             st.direction_since, last_ext, tuple(since), st.choch_price, st.choch_index)
                     st.breakout = 1 if st.direction == -1 else -1
@@ -494,7 +500,7 @@ def trend_state(candles: list[Candle], n: int = _SWING_N, turns=None) -> TrendSt
     # ⚠ THE OBJECTION THAT NEARLY STOPPED THIS, AND HOW IT WAS SETTLED BY MEASUREMENT RATHER THAN BY
     # ASKING HIM. His 2026-08-25 proof — *"it runs down -> it pulls back up -> when that pullback
     # turns back down, that's the proof -> then a momentum candle down is the trade"* — produces ONE
-    # high and ONE low, and this test wants two of each, so `test_choch_bearish_proof` went red.
+    # high and ONE low, and this test wants two of each, so `test_choch_bearish_proof` (deleted 23 Nov 2026) went red.
     # `vix1_choch`'s note claims the shape test is what enforces that sequence. **It is not.** Driven
     # through the real `detect_bias` with `_shape` forced to allow everything, the sequence stays
     # exactly as ordered: no trade while it runs, no trade during the pullback, SELL on the bar the

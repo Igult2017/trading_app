@@ -36,7 +36,7 @@ def bias(hhmm: str):
 def state(hhmm: str):
     h = BARS[:at(hhmm) + 1]
     w = h[-_H1_TREND_BARS:]
-    return trend_state(w, n=_H1_SWING_N, turns=structure_turns(w, _H1_SWING_N))
+    return vix1_breakout.state(w, _H1_SWING_N)            # the breakout rule's own read (failed-breakout memory on)
 
 
 if not BARS:
@@ -100,6 +100,12 @@ else:
     s.check("...the same candle AFTER the first one DOES (normal qualification)", vix1_breakout.pick(h14, k13, -1,
                                                                                                     SYM)[0], k14)
     vix1_breakout.is_momentum_candle, vix1_breakout.qualifies_for_trade = real_mom, real_q
+
+    print("\nTHE TREND ROUTE READS THE TREND EXACTLY AS BEFORE (his order: not changed)")
+    w9p = BARS[:at("09:00") + 1][-_H1_TREND_BARS:]
+    plain = trend_state(w9p, n=_H1_SWING_N, turns=structure_turns(w9p, _H1_SWING_N))
+    s.check("without the breakout memory the engine is untouched: 09:00 reads 'no established trend', as it did",
+            (plain.direction, plain.pending, plain.breakout), (0, 0, 0))
 
     print("\nTEETH — each rule removed on purpose")
     real_r_t, real_r = vix1_trend.ranging, vix1_regime.ranging

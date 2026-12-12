@@ -33,7 +33,7 @@ checked with the shortcut ON, and the live default — no trade on those three b
 A BUG THIS FILE WOULD NOT HAVE CAUGHT, recorded because his own suite did. The first version of
 `trend_reproven` looked for the wrong turn: in a downtrend the pullback goes UP and is confirmed by a
 HIGH, and it was looking for a LOW. That refused his 2026-08-25 bearish sequence outright.
-`test_choch_bearish_proof.py` went red and is what found it. Cross-strategy suites earn their keep.
+`test_choch_bearish_proof.py` (deleted 23 Nov 2026) went red and is what found it. Cross-strategy suites earn their keep.
 """
 import datetime
 import sys
@@ -100,16 +100,18 @@ for w in ("2026-09-03 11:00", "2026-09-03 12:00", "2026-09-03 16:00"):
 for w in ("2026-09-03 11:00", "2026-09-03 12:00", "2026-09-03 16:00"):
     s.check(f"   {w} by default: TRADES (19 Nov rule)", fires(w), True)
 # PROOF IT IS THE NEW RULE: all three come through the SAME change of character (1.16097) with no pullback since its
-# break, so the break-candle rule decides all three — forced to refuse, all three go quiet (measured 19 Nov).
-import strategies.vix1_break_candle as _BC                          # noqa: E402
-_keep_bc = _BC.refusal
-_BC.refusal = lambda *a, **k: "forced"
+# break, so the FIRST-CANDLE-BY-STANDARD rule decides all three (his 23 Nov rule) — forced not standard + stomach, all three wait.
+import strategies.vix1_breakout as _BO                          # noqa: E402
+import strategies.vix1_open_rule as _OR                          # noqa: E402
+_keep_mc, _keep_or = _BO.is_momentum_candle, _OR.verdict
+_BO.is_momentum_candle = lambda *a, **k: False
+_OR.verdict = lambda *a, **k: (False, "forced")
 try:
     _forced = {w: fires(w) for w in ("2026-09-03 11:00", "2026-09-03 12:00", "2026-09-03 16:00")}
 finally:
-    _BC.refusal = _keep_bc
-s.teeth("the break-candle rule is what lets all three trade (forced to refuse → all three silent)",
-        _forced == {"2026-09-03 11:00": False, "2026-09-03 12:00": False, "2026-09-03 16:00": False})
+    _BO.is_momentum_candle, _OR.verdict = _keep_mc, _keep_or
+s.teeth("the first-candle-by-standard rule is what lets all three trade (forced not standard + stomach → all three wait)",
+    _forced == {"2026-09-03 11:00": False, "2026-09-03 12:00": False, "2026-09-03 16:00": False})
 
 
 # ── HIS RULE: A QUIET MARKET MUST PROVE ITSELF ────────────────────────────

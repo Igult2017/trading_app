@@ -108,13 +108,14 @@ _bias_us = _db(base + [_up_sell], [], SYM)
 s.check("...and the SAME bar in an UPTREND breaks its protecting low: the entry trades it at close (19 Nov rule)",
         _bias_us is not None and _bias_us.bullish is False, True)
 s.check("  ...so the heads-up AGREES and announces it, as a SELL", _got_us is not None and _got_us[1] is False, True)
-_keep_mc = pc.is_momentum_candle
-pc.is_momentum_candle = lambda *a, **k: False
+import strategies.vix1_breakout as _BO                      # the first-candle-by-standard test lives there (23 Nov)
+_keep_mc = _BO.is_momentum_candle
+_BO.is_momentum_candle = lambda *a, **k: False
 try:
     _got_nq = pc.check(base, base + [_up_sell], SYM, at(down, 300))
 finally:
-    pc.is_momentum_candle = _keep_mc
-s.teeth("the heads-up announces that break only because the candle qualifies on its own (forced not to → silent)",
+    _BO.is_momentum_candle = _keep_mc
+s.teeth("the heads-up announces that break only because the candle is a momentum candle by standard (forced not to → silent)",
         _got_us is not None and _got_nq is None)
 
 # Not enough history to judge against — silent rather than guessing.

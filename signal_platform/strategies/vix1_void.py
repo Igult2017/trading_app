@@ -183,7 +183,7 @@ def _merge(h1: list[Candle], lo: int, hi: int, symbol: str = "",
     ⚠ ONLY GAPS LEFT BY A VOID-SIZED CANDLE JOIN, and that bound is his word *"candles"*, plural:
     a void is made of them, so every candle in the band must clear his bar. Without it, merging runs
     away — on a smooth staircase every bar leaves a gap and they all chain, which on the hand-built
-    fixture in `test_choch_bearish_proof.py` produced a 111.5-pip "void" out of a 60-pip candle.
+    fixture in `test_choch_bearish_proof.py` (deleted 23 Nov 2026) produced a 111.5-pip "void" out of a 60-pip candle.
     Real bars overlap enough to break the chain on their own, which is why it stayed hidden there.
     """
     seg = h1[lo: hi + 1]

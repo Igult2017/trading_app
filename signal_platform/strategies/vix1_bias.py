@@ -191,7 +191,7 @@ def detect_bias(h1: list[Candle], h4: list[Candle], symbol: str = "", debut=None
     # is outside a band it broke out of a RANGING market (by his "no HH+HL / LL+LH") and the breakout has not yet
     # proven itself; otherwise (None, None) and everything below decides exactly as before — the trend route's
     # continuation trades are untouched. No trend state, no market-state gate here (his ruling the same day).
-    b, why_b = vix1_breakout.entry(h1, window, tstate, _H1_SWING_N, symbol, news=news)
+    b, why_b = vix1_breakout.entry(h1, window, _H1_SWING_N, symbol, news=news, turns=turns)
     if b is not None:
         if debut is not None and debut.is_backfill(symbol, h1[b.mc_idx].time):
             vix1_log.say(symbol, f"[vix1] {symbol} bias=NONE: the breakout momentum candle closed before this "

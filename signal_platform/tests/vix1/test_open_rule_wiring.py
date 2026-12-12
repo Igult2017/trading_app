@@ -71,8 +71,15 @@ for f in root.rglob("*.py"):
         continue
     if "vix1_open_rule" in f.read_text(encoding="utf-8", errors="replace"):
         users.append(f.relative_to(root).as_posix())
-check("exactly two files read it — the one that DECIDES and the one that DESCRIBES",
-      sorted(users), ["strategies/vix1_momentum.py", "strategies/vix1_momentum_watch.py"])
+# THREE SINCE 23 NOV 2026: the breakout / change-of-character FIRST candle must qualify "by standard" — the strict
+# 2.5x test, which `qualifies_for_trade` is not — and his words were "The stomach rule is very important and it must
+# apply here". So `vix1_breakout.pick` asks the verdict itself, alongside `is_momentum_candle`; every later candle is
+# still decided inside `qualifies_for_trade`.
+check("exactly three files read it — qualifies_for_trade DECIDES, the first-candle rule DECIDES, the DM DESCRIBES",
+      sorted(users), ["strategies/vix1_breakout.py", "strategies/vix1_momentum.py", "strategies/vix1_momentum_watch.py"])
+bo = (root / "strategies/vix1_breakout.py").read_text(encoding="utf-8")
+teeth("the first-candle rule asks the stomach verdict exactly once, beside the strict size test",
+      bo.count("vix1_open_rule.verdict(") == 1 and "is_momentum_candle(" in bo)
 
 watch = (root / "strategies/vix1_momentum_watch.py").read_text(encoding="utf-8")
 mom = (root / "strategies/vix1_momentum.py").read_text(encoding="utf-8")

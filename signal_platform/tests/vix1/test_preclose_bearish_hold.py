@@ -24,7 +24,6 @@ from _harness import Suite
 
 from core.types import Candle
 from strategies import vix1_choch, vix1_preclose as pc, vix1_swings, vix1_trend
-import strategies.vix1_break_candle as BC
 from strategies.vix1_bias import _H1_SWING_N, _H1_TREND_BARS
 from shared.mtf_utils import seconds as tf_seconds
 
@@ -113,7 +112,7 @@ def both(closed):
     w = at_close[-_H1_TREND_BARS:]
     tn = vix1_swings.structure_turns(w, _H1_SWING_N)
     ts = vix1_trend.trend_state(w, n=_H1_SWING_N, turns=tn)
-    _, why = vix1_choch.choch_entry(w, at_close, ts, tn, _H1_SWING_N, SYM)
+    _, why = vix1_choch.choch_entry(w, at_close, ts, _H1_SWING_N, SYM)
     return spoke, why
 
 
@@ -132,20 +131,26 @@ def both(closed):
 _fresh = uptrend_then_break(after=0)
 _spoke_1, _why_1 = both(_fresh)
 s.check("the fixture really is a proposed-but-unproved downturn", pending_of(_fresh), -1)
-s.check("the break candle qualifies on its own — the entry TRADES the forming bar at close (19 Nov rule)",
-        "traded without waiting for a pullback" in (_why_1 or ""), True)
+s.check("the break candle is a momentum candle by standard — the entry TRADES the forming bar at close (23 Nov rule)",
+        "no swings needed" in (_why_1 or ""), True)
 s.check("...and the notification agrees: it speaks", _spoke_1, True)
 
 print()
-print("THE SAME BARS WITH THE BREAK CANDLE REFUSED — the entry says no, so the notification is silent")
-_real_bc = BC.refusal
-BC.refusal = lambda *a, **k: "the candle that made the break is not a momentum candle on its own (forced)"
+print("THE BREAK CANDLE NOT BY STANDARD — his 'if not we wait': the NEXT momentum candle trades, and is announced")
+import strategies.vix1_breakout as _BO                      # noqa: E402
+_real_mc, _real_q = _BO.is_momentum_candle, _BO.qualifies_for_trade
+_BO.is_momentum_candle = lambda *a, **k: False
 try:
+    _spoke_n, _why_n = both(_fresh)                        # the forming candle after the break qualifies normally
+    _BO.qualifies_for_trade = lambda *a, **k: False        # ...and now it does not either
     _spoke_r, _why_r = both(_fresh)
 finally:
-    BC.refusal = _real_bc
-s.check("with the break candle refused, the entry refuses at close", "not a momentum candle on its own" in (_why_r or ""),
-        True)
+    _BO.is_momentum_candle, _BO.qualifies_for_trade = _real_mc, _real_q
+s.check("break candle not by standard, the next candle a momentum candle: the entry trades it at close",
+        "momentum candle down after the change of character" in (_why_n or ""), True)
+s.check("...and the notification agrees: it speaks", _spoke_n, True)
+s.check("NO momentum candle after the break either: the entry waits at close",
+        "waiting for a momentum candle" in (_why_r or ""), True)
 s.check("...and the notification agrees: NOTHING is announced", _spoke_r, False)
 
 print()
@@ -167,36 +172,14 @@ s.check("the turn is no longer merely proposed", pending_of(_after) == -1, False
 s.check("the closure notification IS sent", _got_a is not None, True)
 s.check("...and it is a SELL", bool(_got_a) and _got_a[1] is False, True)
 
-# ── THE VOID EXEMPTION MUST STILL SKIP THE COUNT, HERE AS WELL AS AT THE ENTRY ──────────────────
-# He caught this on 2026-09-29: when `entry_timing` replaced `exempts(...)` in `_could_trade`, the
-# heads-up stopped asking about the liquidity void entirely, while the ENTRY still skips the whole
-# wait for one (`vix1_choch.choch_entry`: `if not exempts(bullish, void_break)`). A void break would
-# have been TRADED and never announced until the 3rd candle.
-#
-# ASKED OF `_could_trade` DIRECTLY, not through `check()`. `check()` runs the momentum test first,
-# and on `_fresh` the bar before the forming one is the big break candle, so nothing can be bigger
-# than it and the momentum test refuses before the route question is ever reached. That would make
-# this pass for the wrong reason. `_could_trade` IS the route question.
-_fresh_bar, _ = forming_sell(_fresh)
-BC.refusal = lambda *a, **k: "forced"
-_keep_ex = vix1_choch.exempts
-try:
-    _route_without = pc._could_trade(_fresh, False, SYM, _fresh_bar)
-    vix1_choch.exempts = lambda bullish, void_break=False: True
-    _route_with = pc._could_trade(_fresh, False, SYM, _fresh_bar)
-finally:
-    vix1_choch.exempts = _keep_ex
-    BC.refusal = _real_bc
-s.check("the break-candle rule alone closes the route when it refuses", _route_without, False)
-s.check("...but a void break opens it, exactly as it opens the entry", _route_with, True)
-s.teeth("the void exemption is what does it — same bars, opposite answers",
-        _route_with is True and _route_without is False)
+# (The void exception to the change-of-character wait, asserted here until 23 Nov 2026, was deleted with the wait: his
+# new rule has no wait for it to skip.)
 
-s.teeth("the break-candle rule is doing real work — same bars, opposite answers",
+s.teeth("the first-candle rule is doing real work — same bars, opposite answers",
         _spoke_1 is True and _spoke_r is False)
 s.teeth("...and the notification never announces a candle the entry will refuse at close",
-        (_spoke_r is False and "not a momentum candle on its own" in (_why_r or ""))
-        and (_spoke_1 is True and "traded without waiting" in (_why_1 or "")))
+        (_spoke_r is False and "waiting for a momentum candle" in (_why_r or ""))
+        and (_spoke_1 is True and "no swings needed" in (_why_1 or "")))
 
 # ── THE HOLD IS ABOUT THE UNPROVED TURN, NOT ABOUT SELLS ─────────────────────────────────────────
 print()
@@ -223,7 +206,7 @@ _got_up = pc.check(_up, _up + [_up_bar], SYM, _up_bar.time + tf_seconds("H1") - 
 s.check("the control fixture really is an uptrend", pending_of(_up) == -1, False)
 s.check("a BUY momentum candle in an uptrend notifies", _got_up is not None, True)
 s.check("...and it is a BUY", bool(_got_up) and _got_up[1] is True, True)
-s.teeth("the break-candle refusal does not silence bullish candles in an uptrend",
+s.teeth("the first-candle rule does not silence bullish candles in an uptrend",
         _spoke_r is False and _got_up is not None)
 
 # ...AND THE SAME BUY CANDLE WHERE IT COULD NOT TRADE IS SILENT. Not the hold — the route test.

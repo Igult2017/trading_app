@@ -94,15 +94,11 @@ else:
 # it reads is the state BEFORE the break. The bar that proposes a turn up always reads as
 # counter-trend at the moment we ask.
 #
-# SINCE 2026-09-14 NEITHER SIDE HAS THE SHORTCUT BY DEFAULT — his instruction extended the turn-down
-# rule of 2026-08-25 to a turn up. The BUY branch now opens only while `vix1_choch._EXEMPT_UP_TURNS`
-# is on, so both settings are traced here through the real `trend_state` and `choch_entry`:
+# SINCE 23 NOV 2026 (his rule, `vix1_choch`): a candle closing through a trend's protection, either way, trades on its
+# own close when it is a momentum candle BY STANDARD (2.5x, no margin, no memory) + the stomach rule; otherwise the
+# route waits for a later momentum candle. No switch, no swings, no count.
 #
-#     a candle closing through a trend's protection, either way -> SINCE 19 NOV 2026 (his rule) it trades on its own
-#     close when it is a momentum candle ON ITS OWN (2.5x, no margin, no memory); otherwise it is refused, unless the
-#     old upward switch is on for a BUY.
-#
-# The notification must give the same answer as the entry, whichever way the switch is set.
+# The notification must give the same answer as the entry.
 print()
 print("A BUY CANDLE BREAKING A DOWNTREND'S PROTECTION — announced exactly when the entry would trade it")
 
@@ -145,69 +141,44 @@ s.check("the fixture is a downtrend with a protecting level", _ds.direction, -1)
 s.check("...and that level is on record", _ds.protected is not None, True)
 
 if _ds.protected is not None:
-    import strategies.vix1_choch as _choch
     _up_brk = _break_up(_down, _ds.protected)
     _clock = _up_brk.time + tf_seconds("H1") - 300
     _h = _down + [_up_brk]
     _w = _h[-_H1_TREND_BARS:]
     _t = state(_h)
 
-    # SINCE 2026-09-14 A TURN UP HAS NO SHORTCUT EITHER — his instruction: "enable pullback to uptrend
-    # the same way we have a pullback after first trend run in the downtrend". So by default this BUY
-    # has no route and must stay SILENT, and the entry must agree. Notification follows entry.
-    # HIS 19 NOV RULE: a break candle that is a momentum candle ON ITS OWN may trade on its own close. This one is
-    # (26+ pips against ~4-pip candles), so the entry trades it at close — and the heads-up must announce it.
+    # A break candle that is a momentum candle by standard (26+ pips against ~4-pip candles): the entry trades it at
+    # close — and the heads-up must announce it.
     _got_off = pc.check(_down, _h, "EUR/USD", _clock)
-    _bias_off, _ = choch_entry(_w, _h, _t, structure_turns(_w, _H1_SWING_N), _H1_SWING_N, "EUR/USD")
-    s.check("a BUY whose break candle qualifies on its own: the entry TRADES it at close (19 Nov rule)",
+    _bias_off, _ = choch_entry(_w, _h, _t, _H1_SWING_N, "EUR/USD")
+    s.check("a BUY whose break candle is a momentum candle by standard: the entry TRADES it at close (23 Nov rule)",
             _bias_off is not None and _bias_off.bullish, True)
     s.check("  ...and the heads-up AGREES: it is announced, as a BUY", bool(_got_off) and _got_off[1] is True, True)
-    # THE SAME CANDLE FORCED NOT TO QUALIFY ON ITS OWN — both must go quiet together.
-    import strategies.vix1_break_candle as _BC
-    _real_pc_mc, _real_bc_mc = pc.is_momentum_candle, _BC.is_momentum_candle
-    pc.is_momentum_candle = _BC.is_momentum_candle = lambda *a, **k: False
+    # THE SAME CANDLE FORCED NOT TO BE A MOMENTUM CANDLE BY STANDARD — both must go quiet together (the route then
+    # waits for a later momentum candle).
+    import strategies.vix1_breakout as _BO
+    _real_mc = _BO.is_momentum_candle
+    _BO.is_momentum_candle = lambda *a, **k: False
     try:
         _got_nq = pc.check(_down, _h, "EUR/USD", _clock)
-        _bias_nq, _why_nq = choch_entry(_w, _h, _t, structure_turns(_w, _H1_SWING_N), _H1_SWING_N, "EUR/USD")
-        _choch._EXEMPT_UP_TURNS = True
-        _got_sw = pc.check(_down, _h, "EUR/USD", _clock)
-        _bias_sw, _ = choch_entry(_w, _h, _t, structure_turns(_w, _H1_SWING_N), _H1_SWING_N, "EUR/USD")
+        _bias_nq, _why_nq = choch_entry(_w, _h, _t, _H1_SWING_N, "EUR/USD")
     finally:
-        _choch._EXEMPT_UP_TURNS = False
-        pc.is_momentum_candle, _BC.is_momentum_candle = _real_pc_mc, _real_bc_mc
-    s.check("a break candle that does NOT qualify on its own: the entry refuses", _bias_nq, None)
+        _BO.is_momentum_candle = _real_mc
+    s.check("a break candle that is NOT a momentum candle by standard: the entry waits", _bias_nq, None)
     s.check("  ...and the heads-up agrees: NOT announced", _got_nq, None)
-    s.teeth("the break-candle rule decides it — same candle, opposite answers in BOTH the entry and the heads-up",
+    s.teeth("the first-candle rule decides it — same candle, opposite answers in BOTH the entry and the heads-up",
             _got_off is not None and _bias_off is not None and _got_nq is None and _bias_nq is None)
-    s.teeth("the old switch still opens a turn up whose break candle would be refused — in both",
-            _got_sw is not None and _bias_sw is not None)
 
-    # WITH THE UPWARD EXEMPTION SWITCHED BACK ON, the 2026-08-29 behaviour must return intact.
-    _choch._EXEMPT_UP_TURNS = True
-    try:
-        _got = pc.check(_down, _h, "EUR/USD", _clock)
-        s.check("with the upward exemption ON, the same BUY IS announced", _got is not None, True)
-        s.check("  ...and it is a BUY", bool(_got) and _got[1] is True, True)
-
-        # AND IT REALLY DOES HAVE A ROUTE — the entry agrees, so the notification is not promising
-        # something the strategy will refuse. This is the whole point of the file.
-        _bias, _ = choch_entry(_w, _h, _t, structure_turns(_w, _H1_SWING_N), _H1_SWING_N, "EUR/USD")
-        s.check("  ...and once it closes the entry really does produce a BUY bias",
-                _bias is not None and _bias.bullish, True)
-
-        # The control that keeps this from becoming "any big counter-trend candle": one that has NOT
-        # reached the level stays silent.
-        _last = _down[-1]
-        _short = Candle(time=_last.time + 3600, open=_last.close, low=_last.close - 0.0002,
-                        high=_ds.protected - 0.0010, close=_ds.protected - 0.0015,
-                        volume=100, timeframe="H1")
-        _got_short = pc.check(_down, _down + [_short], "EUR/USD",
-                              _short.time + tf_seconds("H1") - 300)
-        s.check("a BUY candle that has NOT reached the level stays silent", _got_short, None)
-        s.teeth("breaking the level is what opens it, not merely being a big counter-trend candle",
-                _got is not None and _got_short is None)
-    finally:
-        _choch._EXEMPT_UP_TURNS = False
+    # The control that keeps this from becoming "any big counter-trend candle": one that has NOT reached the level
+    # stays silent.
+    _last = _down[-1]
+    _short = Candle(time=_last.time + 3600, open=_last.close, low=_last.close - 0.0002,
+                    high=_ds.protected - 0.0010, close=_ds.protected - 0.0015, volume=100, timeframe="H1")
+    _got_short = pc.check(_down, _down + [_short], "EUR/USD", _short.time + tf_seconds("H1") - 300)
+    s.check("a BUY candle that has NOT reached the level stays silent", _got_short, None)
+    s.teeth("breaking the level is what opens it, not merely being a big counter-trend candle",
+            _got_off is not None and _got_short is None)
+    _got = _got_off
 
 # ── THE MIRROR: A SELL BREAKING AN UPTREND'S PROTECTION ──────────────────────────────────────────
 # Until 19 Nov 2026 this was silent by his 26 Aug ruling and the 3-candle count. His 19 Nov rule lets a break candle
@@ -231,11 +202,10 @@ if _us.protected is not None:
     _w2 = _h2[-_H1_TREND_BARS:]
     _t2 = state(_h2)
     s.check("  ...because that break proposes a turn DOWN", _t2.pending, -1)
-    _bias2, _why2 = choch_entry(_w2, _h2, _t2, structure_turns(_w2, _H1_SWING_N),
-                                _H1_SWING_N, "EUR/USD")
+    _bias2, _why2 = choch_entry(_w2, _h2, _t2, _H1_SWING_N, "EUR/USD")
     # HIS 19 NOV RULE reaches a turn DOWN too: this break candle is a momentum candle on its own, so it trades on its
     # own close, and the heads-up must say so.
-    s.check("  ...whose break candle qualifies on its own: the entry TRADES it at close (19 Nov rule)",
+    s.check("  ...whose break candle is a momentum candle by standard: the entry TRADES it at close (23 Nov rule)",
             _bias2 is not None and not _bias2.bullish, True)
     s.check("  ...and the heads-up AGREES: it is announced, as a SELL", bool(_got_dn) and _got_dn[1] is False, True)
     s.check("  ...and nothing waits on a 3rd candle", "3rd candle" in (_why2 or ""), False)

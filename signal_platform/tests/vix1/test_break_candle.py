@@ -117,8 +117,13 @@ s.teeth("the heads-up asks the break-candle rule on the trend route (forced to r
 
 print("\nASKED WHERE THE 3-CANDLE WAIT WAS ASKED — the entry's two routes and the pre-close heads-up")
 here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "strategies")
-for f in ("vix1_choch.py", "vix1_bias.py", "vix1_preclose.py"):
+for f in ("vix1_bias.py", "vix1_preclose.py"):
     src = open(os.path.join(here, f), encoding="utf-8").read()
     s.check(f"{f} CALLS vix1_break_candle.refusal(...)", "vix1_break_candle.refusal(" in src, True)
+# THE CHANGE-OF-CHARACTER ROUTE MOVED TO HIS 23 NOV RULE: the first candle by standard + stomach, else a later
+# momentum candle (`vix1_breakout.pick`) — not this 19 Nov question.
+_ch = open(os.path.join(here, "vix1_choch.py"), encoding="utf-8").read()
+s.check("vix1_choch.py asks his 23 Nov first-candle rule (vix1_breakout.pick) instead",
+        ("vix1_breakout.pick(" in _ch, "vix1_break_candle.refusal(" in _ch), (True, False))
 
 s.done()

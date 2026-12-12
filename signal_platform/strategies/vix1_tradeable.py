@@ -77,7 +77,7 @@ def trend_reproven(tstate, candles=None, run_time: int | None = None) -> str | N
     what the turn-scan cannot do.
 
     WHY BOTH ARE KEPT, AND THIS IS THE PART I GOT WRONG ON THE FIRST ATTEMPT. Replacing the turn-scan
-    with the retracement alone broke his own 2026-08-25 bearish proof (`test_choch_bearish_proof.py`
+    with the retracement alone broke his own 2026-08-25 bearish proof (`test_choch_bearish_proof.py` (deleted 23 Nov 2026)
     went red). In that sequence — *"it runs down -> it pulls back up -> when that pullback turns back
     down, that's the proof -> then a momentum candle down is the trade"* — the pullback ends SIX bars
     before the momentum candle, and `measure` deliberately steps over only ONE trend-way candle, so
@@ -223,7 +223,7 @@ def market_awake(h1: list[Candle], tstate, retracement, symbol: str, look: int) 
                 # runs overwrite it broke his own 2026-08-25 bearish sequence: that shape is
                 # run -> pull back -> turn back down -> momentum candle, so the LAST run is the
                 # resumption and nothing follows it. Looking for a pullback after the last run
-                # therefore always failed, and `test_choch_bearish_proof.py` went red.
+                # therefore always failed, and `test_choch_bearish_proof.py` (deleted 23 Nov 2026) went red.
                 if run_ended_at is None:
                     run_ended_at = j
         else:

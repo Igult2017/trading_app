@@ -117,7 +117,7 @@ s.check("...so the drop's own sell is NOT refused",
 # *"The existing rules have nothing to do with the void rules."* *"By design it is meant to ENABLE
 # VIX to take CONFIRMED DIRECTIONS."* So the two candles confirm a move when nothing else has; they
 # are not a second opinion on a direction his change-of-character sequence already proved. The proof
-# sequence itself is asserted in `test_choch_bearish_proof.py`; here we pin that the boundary exists
+# sequence itself was asserted in `test_choch_bearish_proof.py` (deleted 23 Nov 2026 with that rule); here we pin that the boundary exists
 # and that it does NOT quietly disable the rule on ordinary trades.
 print()
 print("THE BOUNDARY — the void rule says nothing about a change-of-character trade")

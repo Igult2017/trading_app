@@ -146,20 +146,25 @@ s.check("five hours in this window carry a bias — his three 03 Sep buys and th
 # `test_tradeable.py` holds the same three bars and agrees: 11:00 and 12:00 silent, 16:00 trades.
 # ⚠ AND ON 19 NOV 2026 HIS NEW RULE REPLACED THE NO-PULLBACK WAIT: the break candle must be a momentum candle on its
 # own. 11:00 and 12:00 have no pullback behind them and their break candle qualifies, so all three buys trade by default.
+# ⚠ 23 NOV 2026: THE FIRST CANDLE BY STANDARD + STOMACH RULE, else wait. The 19 Nov "break candle on its own" was
+# replaced by his 23 Nov rule: "that first candle that caused CHOCH or breakout must qualify by standard not by
+# memory or margin of error" + "the stomach rule must apply here". So the test now forces the first-candle rule.
 fired_default = fired_with(False)
-s.check("by DEFAULT all three 03 Sep BUYs trade (19 Nov rule)",
+s.check("by DEFAULT all three 03 Sep BUYs trade (19 Nov rule, updated 23 Nov: first candle by standard)",
         [d.strftime("%H:%M") for d, bull in fired_default if bull], ["11:00", "12:00", "16:00"])
 s.check("...plus the two 02 Sep sells and nothing else", len(fired_default), 5)
 _n_buys = lambda f: sum(1 for _, bull in f if bull)
-import strategies.vix1_break_candle as _BC                          # noqa: E402
-_keep_bc = _BC.refusal
-_BC.refusal = lambda *a, **k: "forced"
+import strategies.vix1_breakout as _BO                          # noqa: E402
+import strategies.vix1_open_rule as _OR                          # noqa: E402
+_real_mc, _real_or = _BO.is_momentum_candle, _OR.verdict
+_BO.is_momentum_candle = lambda *a, **k: False
+_OR.verdict = lambda *a, **k: (False, "forced")
 try:
     fired_forced = fired_with(False)
 finally:
-    _BC.refusal = _keep_bc
-s.teeth("the break-candle rule decides all three BUYs — one change of character, no pullback since its break "
-        "(forced to refuse → none trade)", _n_buys(fired_default) == 3 and _n_buys(fired_forced) == 0)
+    _BO.is_momentum_candle, _OR.verdict = _real_mc, _real_or
+s.teeth("the first-candle-by-standard rule decides all three BUYs — one change of character, no pullback since its break "
+        "(forced not standard + stomach → none trade)", _n_buys(fired_default) == 3 and _n_buys(fired_forced) == 0)
 
 
 # ── THE CONTROL: a market where the sides DISAGREE is still refused ────────
