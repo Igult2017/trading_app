@@ -42,6 +42,7 @@ import { readingTime } from "@shared/readingTime";
 import { analyzeScreenshotWithOCR, isOCRAvailable } from "./services/ocrScreenshotAnalyzer";
 import { analyzeScreenshotWithGemini, isGeminiScreenshotAvailable } from "./services/geminiScreenshotAnalyzer";
 import { extractWithNvidia, isNvidiaScreenshotAvailable } from "./services/nvidiaScreenshot";
+import { analyzeScreenshotWithMoondream, isMoondreamAvailable } from "./services/moondreamScreenshot";
 import { stripMoneyFields } from "./lib/noMoneyFields";
 import { parseTradeText } from "./services/textTradeAnalyzer";
 import { computeMetrics } from "./services/metricsCalculator";
@@ -1686,35 +1687,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return f;
       };
 
-      // ── Prefer Gemini when GOOGLE_API_KEY is available ──────────────────────
+      // ── Concurrent: Gemini (primary) + Moondream (fast fallback) ─────────────
+      // Both run in parallel; return whichever succeeds first. If both fail, try OCR.
       let geminiErrorMsg: string | undefined;
-      if (isGeminiScreenshotAvailable()) {
-        console.log("[Screenshot] Using Gemini vision extraction");
-        const geminiResult = await analyzeScreenshotWithGemini(image, sessionBrokerTz);
-        if (geminiResult.success && geminiResult.fields) {
-          geminiResult.fields = normalizeFields(geminiResult.fields);
-          const f = geminiResult.fields;
-          console.log(`[Gemini] instrument:${f.instrument} direction:${f.direction} lotSize:${f.lotSize} entryPrice:${f.entryPrice} entryTime:${f.entryTime} exitTime:${f.exitTime} session:${f.sessionName}/${f.sessionPhase}`);
-          return res.json({ ...geminiResult, method: "gemini", confidence: "high" });
-        }
-        geminiErrorMsg = `Gemini failed: ${geminiResult.error ?? "Gemini returned no data"}`;
-        console.error(`[Screenshot] Gemini failed: ${geminiErrorMsg} — trying the NVIDIA backup`);
-      }
+      let moondreamErrorMsg: string | undefined;
 
-      // ── Backup: NVIDIA (16 Nov 2026) — same instruction, same mapping, used only when Gemini fails ──
-      if (isNvidiaScreenshotAvailable()) {
-        const nv = await extractWithNvidia(image, sessionBrokerTz);
-        if (nv.success && nv.fields) {
-          nv.fields = normalizeFields(nv.fields);
-          const f = nv.fields;
-          console.log(`[NVIDIA] instrument:${f.instrument} direction:${f.direction} entryPrice:${f.entryPrice} entryTime:${f.entryTime} exitTime:${f.exitTime}`);
-          return res.json({ ...nv, method: "nvidia", confidence: "high",
-            ...(geminiErrorMsg ? { geminiWarning: `${geminiErrorMsg} — read by the NVIDIA backup` } : {}) });
+      const geminiPromise = isGeminiScreenshotAvailable()
+        ? analyzeScreenshotWithGemini(image, sessionBrokerTz)
+        : Promise.resolve({ success: false, method: "gemini", error: "GOOGLE_API_KEY not set" });
+
+      const moondreamPromise = isMoondreamAvailable()
+        ? analyzeScreenshotWithMoondream(image)
+        : Promise.resolve({ success: false, method: "moondream", error: "MOONDREAM_API_KEY not set" });
+
+      // Race: return first successful result
+      let settled = false;
+      const settle = (result: any, method: string) => {
+        if (!settled && result.success && result.fields) {
+          settled = true;
+          result.fields = normalizeFields(result.fields);
+          const f = result.fields;
+          console.log(`[${method}] instrument:${f.instrument} direction:${f.direction} lotSize:${f.lotSize} entryPrice:${f.entryPrice} entryTime:${f.entryTime} exitTime:${f.exitTime} session:${f.sessionName}/${f.sessionPhase}`);
+          return res.json({ ...result, method, confidence: "high" });
         }
-        console.error(`[Screenshot] NVIDIA backup failed: ${nv.error} — falling back to OCR`);
-        // Names only the readers actually tried — Gemini is not mentioned when it is not set up.
-        geminiErrorMsg = `${geminiErrorMsg ? geminiErrorMsg + "; " : ""}NVIDIA failed: ${String(nv.error).replace(/^NVIDIA: /, "")}`;
-      }
+        return false;
+      };
+
+      // Attach handlers for concurrent race
+      const geminiHandler = geminiPromise.then((r) => {
+        if (!r.success) geminiErrorMsg = `Gemini failed: ${r.error ?? "Gemini returned no data"}`;
+        return settle(r, "gemini");
+      });
+
+      const moondreamHandler = moondreamPromise.then((r) => {
+        if (!r.success) moondreamErrorMsg = `Moondream failed: ${r.error ?? "Moondream returned no data"}`;
+        return settle(r, "moondream");
+      });
+
+      // Wait for first success, or both to complete
+      await Promise.race([
+        geminiHandler,
+        moondreamHandler,
+        Promise.all([geminiPromise, moondreamPromise]).then(() => undefined),
+      ]);
+
+      if (settled) return;
+
+      // ── Both failed: collect errors and fall back to OCR ────────────────────
+      console.error(`[Screenshot] Both primary readers failed — ${geminiErrorMsg}; ${moondreamErrorMsg} — falling back to OCR`);
+      const combinedError = [geminiErrorMsg, moondreamErrorMsg].filter(Boolean).join("; ");
 
       // ── Fallback: local OCR pipeline ────────────────────────────────────────
       const ocrResult = await analyzeScreenshotWithOCR(image);
@@ -1723,17 +1744,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ocrResult.fields = normalizeFields(ocrResult.fields);
         const f = ocrResult.fields;
         console.log(`[OCR] instrument:${f.instrument} entryTime:${f.entryTime} exitTime:${f.exitTime} session:${f.sessionName}/${f.sessionPhase}`);
-        // Surface the Gemini failure reason so the UI can show it as a warning
         return res.json({ ...ocrResult, method: "ocr", confidence: "medium",
-          ...(geminiErrorMsg ? { geminiWarning: `${geminiErrorMsg} — read by OCR instead` } : {}) });
+          ...(combinedError ? { warning: `${combinedError} — read by OCR instead` } : {}) });
       }
 
       return res.status(422).json({
-        error: geminiErrorMsg
-          ? `${geminiErrorMsg}, and OCR found no trade data either.`
+        error: combinedError
+          ? `${combinedError}, and OCR found no trade data either.`
           : "Screenshot analysis failed. No recognisable trade data found.",
         details: ocrResult.error,
-        method: isGeminiScreenshotAvailable() ? "gemini" : "ocr",
+        method: "ocr",
       });
     } catch (error) {
       console.error("[Routes] Screenshot analysis error:", error);
@@ -1756,6 +1776,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/journal/analyze-screenshot/status", async (_req, res) => {
     try {
       const geminiAvailable = isGeminiScreenshotAvailable();
+      const moondreamAvailable = isMoondreamAvailable();
       const ocrAvailable    = await isOCRAvailable();
 
       res.json({
@@ -1763,24 +1784,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
           available: geminiAvailable,
           provider: "Google Gemini Vision",
           note: geminiAvailable
-            ? "Active — best for full chart screenshots with timestamps and P&L panels"
+            ? "Primary — best for full chart screenshots with timestamps and P&L panels"
             : "Set GOOGLE_API_KEY to enable Gemini vision extraction",
+        },
+        moondream: {
+          available: moondreamAvailable,
+          provider: "Moondream VLM",
+          note: moondreamAvailable
+            ? "Fast fallback — runs concurrently with Gemini, returns first success"
+            : "Set MOONDREAM_API_KEY to enable Moondream fallback",
         },
         nvidia: {
           available: isNvidiaScreenshotAvailable(),
           provider: "NVIDIA Nemotron Vision",
           note: isNvidiaScreenshotAvailable()
-            ? "Backup — used automatically when Gemini fails"
+            ? "Legacy backup — kept for compatibility"
             : "Set NVIDIA_API_KEY to enable the NVIDIA backup",
         },
         ocr: {
           available: ocrAvailable,
           provider: "Tesseract OCR",
           note: ocrAvailable
-            ? "Available as fallback — calibrated for JForex dark-theme screenshots"
+            ? "Final fallback — calibrated for JForex dark-theme screenshots"
             : "Tesseract or Python dependencies not installed",
         },
-        activeMethod: geminiAvailable ? "gemini" : isNvidiaScreenshotAvailable() ? "nvidia"
+        activeMethod: geminiAvailable ? "gemini" : moondreamAvailable ? "moondream"
+          : isNvidiaScreenshotAvailable() ? "nvidia"
           : ocrAvailable ? "ocr" : "none",
       });
     } catch (error) {
