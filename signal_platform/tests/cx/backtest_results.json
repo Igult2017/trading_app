@@ -1,0 +1,995 @@
+{
+  "EUR/USD_H4": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 2,
+      "by_type": {
+        "double_top": 2
+      },
+      "by_direction": {
+        "bearish": 2
+      },
+      "avg_confidence": 0.884197678179385,
+      "avg_quality": 0.9473255939312833,
+      "avg_height_pips": 132.57499999999922,
+      "confidences": [
+        0.8878727572374767,
+        0.8805225991212933
+      ]
+    },
+    "hs": {
+      "total": 8,
+      "by_type": {
+        "head_shoulders": 6,
+        "inverse_head_shoulders": 2
+      },
+      "by_direction": {
+        "bearish": 6,
+        "bullish": 2
+      },
+      "avg_confidence": 0.793874217920061,
+      "avg_quality": 0.47958072640020305,
+      "avg_height_pips": 108.81021779553883,
+      "confidences": [
+        0.7946713459546686,
+        0.7940912505612039,
+        0.7954210416212293,
+        0.7971089335176976,
+        0.7862766743525594,
+        0.7954219214144684,
+        0.7960130490190804,
+        0.7919895269195797
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "EUR/USD_H1": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 1,
+      "by_type": {
+        "double_top": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.6598494859677015,
+      "avg_quality": 0.19949828655900503,
+      "avg_height_pips": 116.65000000000036,
+      "confidences": [
+        0.6598494859677015
+      ]
+    },
+    "hs": {
+      "total": 5,
+      "by_type": {
+        "head_shoulders": 5
+      },
+      "by_direction": {
+        "bearish": 5
+      },
+      "avg_confidence": 0.742132258006517,
+      "avg_quality": 0.3071075266883899,
+      "avg_height_pips": 143.34544116136794,
+      "confidences": [
+        0.7699554730652196,
+        0.741048523527779,
+        0.7420483124647586,
+        0.7294937287429252,
+        0.7281152522319028
+      ]
+    },
+    "pennants": {
+      "total": 1,
+      "by_type": {
+        "pennant_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.5593868224533064,
+      "avg_quality": 0.0,
+      "avg_height_pips": 31.30000000000077,
+      "confidences": [
+        0.5593868224533064
+      ]
+    }
+  },
+  "GBP/USD_H4": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 3,
+      "by_type": {
+        "double_top": 2,
+        "double_bottom": 1
+      },
+      "by_direction": {
+        "bearish": 2,
+        "bullish": 1
+      },
+      "avg_confidence": 0.8567114038329762,
+      "avg_quality": 0.855704679443254,
+      "avg_height_pips": 145.66666666666765,
+      "confidences": [
+        0.8442829547526969,
+        0.8515972894482082,
+        0.8742539672980234
+      ]
+    },
+    "hs": {
+      "total": 2,
+      "by_type": {
+        "head_shoulders": 2
+      },
+      "by_direction": {
+        "bearish": 2
+      },
+      "avg_confidence": 0.766166766941931,
+      "avg_quality": 0.3872225564731035,
+      "avg_height_pips": 162.7438186813257,
+      "confidences": [
+        0.7338276022096141,
+        0.798505931674248
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "GBP/USD_H1": {
+    "wedges": {
+      "total": 1,
+      "by_type": {
+        "wedge_falling": 1
+      },
+      "by_direction": {
+        "bullish": 1
+      },
+      "avg_confidence": 0.8803323177362414,
+      "avg_quality": 0.7640976432254261,
+      "avg_height_pips": 90.40762250063227,
+      "confidences": [
+        0.8803323177362414
+      ]
+    },
+    "flags": {
+      "total": 1,
+      "by_type": {
+        "flag_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.5895278858143687,
+      "avg_quality": 0.29842628604789556,
+      "avg_height_pips": 63.69999999999987,
+      "confidences": [
+        0.5895278858143687
+      ]
+    },
+    "double_tb": {
+      "total": 1,
+      "by_type": {
+        "double_top": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.6655855120539448,
+      "avg_quality": 0.2186183735131494,
+      "avg_height_pips": 137.35000000000053,
+      "confidences": [
+        0.6655855120539448
+      ]
+    },
+    "hs": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "pennants": {
+      "total": 1,
+      "by_type": {
+        "pennant_bearish": 1
+      },
+      "by_direction": {
+        "bearish": 1
+      },
+      "avg_confidence": 0.5979169110740892,
+      "avg_quality": 0.1178441764095775,
+      "avg_height_pips": 31.200000000000117,
+      "confidences": [
+        0.5979169110740892
+      ]
+    }
+  },
+  "GBP/JPY_H4": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "hs": {
+      "total": 2,
+      "by_type": {
+        "head_shoulders": 2
+      },
+      "by_direction": {
+        "bearish": 2
+      },
+      "avg_confidence": 0.768029983463839,
+      "avg_quality": 0.3934332782127966,
+      "avg_height_pips": 302.97958855673244,
+      "confidences": [
+        0.7460319901568754,
+        0.7900279767708026
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "GBP/JPY_H1": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "hs": {
+      "total": 5,
+      "by_type": {
+        "head_shoulders": 1,
+        "inverse_head_shoulders": 4
+      },
+      "by_direction": {
+        "bearish": 1,
+        "bullish": 4
+      },
+      "avg_confidence": 0.7978421931888366,
+      "avg_quality": 0.4928073106294552,
+      "avg_height_pips": 107.00049275361891,
+      "confidences": [
+        0.7982698554681982,
+        0.7981659789087572,
+        0.7986055767476375,
+        0.7980614658886535,
+        0.7961080889309364
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "USD/JPY_H4": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "hs": {
+      "total": 5,
+      "by_type": {
+        "inverse_head_shoulders": 5
+      },
+      "by_direction": {
+        "bullish": 5
+      },
+      "avg_confidence": 0.7909856006097804,
+      "avg_quality": 0.4699520020326016,
+      "avg_height_pips": 166.99465010428355,
+      "confidences": [
+        0.7860221117735278,
+        0.7877681977791071,
+        0.7992564658840868,
+        0.7821418642151504,
+        0.7997393633970304
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "USD/JPY_H1": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "hs": {
+      "total": 9,
+      "by_type": {
+        "head_shoulders": 6,
+        "inverse_head_shoulders": 3
+      },
+      "by_direction": {
+        "bearish": 6,
+        "bullish": 3
+      },
+      "avg_confidence": 0.7917793280119727,
+      "avg_quality": 0.47259776003990894,
+      "avg_height_pips": 49.44318227219545,
+      "confidences": [
+        0.7864997178286063,
+        0.7838451103711923,
+        0.7845069988283893,
+        0.7843629081738048,
+        0.794973056197075,
+        0.7948875586225586,
+        0.797483731890436,
+        0.7995976448710148,
+        0.7998572253246775
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "XAU/USD_H1": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 8,
+      "by_type": {
+        "double_top": 5,
+        "double_bottom": 3
+      },
+      "by_direction": {
+        "bearish": 5,
+        "bullish": 3
+      },
+      "avg_confidence": 0.8326317862225845,
+      "avg_quality": 0.7754392874086151,
+      "avg_height_pips": 595.8000000000015,
+      "confidences": [
+        0.7658264792292172,
+        0.8643567943108859,
+        0.8544008873340859,
+        0.8494869249299142,
+        0.8767497298158258,
+        0.7899676375404533,
+        0.8011518188325629,
+        0.8591140177877312
+      ]
+    },
+    "hs": {
+      "total": 7,
+      "by_type": {
+        "head_shoulders": 6,
+        "inverse_head_shoulders": 1
+      },
+      "by_direction": {
+        "bearish": 6,
+        "bullish": 1
+      },
+      "avg_confidence": 0.73364413509078,
+      "avg_quality": 0.2788137836359333,
+      "avg_height_pips": 1033.2694363910937,
+      "confidences": [
+        0.7242535080861762,
+        0.7082292281041054,
+        0.6677082474182051,
+        0.703085501615867,
+        0.7597984495790825,
+        0.7951311337903191,
+        0.7773028770417048
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "AUD/USD_H1": {
+    "wedges": {
+      "total": 1,
+      "by_type": {
+        "wedge_falling": 1
+      },
+      "by_direction": {
+        "bullish": 1
+      },
+      "avg_confidence": 0.5680213953933213,
+      "avg_quality": 0.0,
+      "avg_height_pips": 37.68528086402489,
+      "confidences": [
+        0.5680213953933213
+      ]
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "hs": {
+      "total": 7,
+      "by_type": {
+        "head_shoulders": 3,
+        "inverse_head_shoulders": 4
+      },
+      "by_direction": {
+        "bearish": 3,
+        "bullish": 4
+      },
+      "avg_confidence": 0.7939234493690999,
+      "avg_quality": 0.4797448312303329,
+      "avg_height_pips": 31.351996253278543,
+      "confidences": [
+        0.7974653653517766,
+        0.7907174368471109,
+        0.7937992329831522,
+        0.7974394669224214,
+        0.7904710567975874,
+        0.7950934763462951,
+        0.7924781103353555
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "NZD/USD_H1": {
+    "wedges": {
+      "total": 1,
+      "by_type": {
+        "wedge_falling": 1
+      },
+      "by_direction": {
+        "bullish": 1
+      },
+      "avg_confidence": 0.6505716694820658,
+      "avg_quality": 0.0,
+      "avg_height_pips": 43.24911436566325,
+      "confidences": [
+        0.6505716694820658
+      ]
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "hs": {
+      "total": 7,
+      "by_type": {
+        "head_shoulders": 1,
+        "inverse_head_shoulders": 6
+      },
+      "by_direction": {
+        "bearish": 1,
+        "bullish": 6
+      },
+      "avg_confidence": 0.7631102236311076,
+      "avg_quality": 0.3770340787703586,
+      "avg_height_pips": 48.34400693167667,
+      "confidences": [
+        0.782096497356414,
+        0.7495126579548875,
+        0.7607732473978075,
+        0.7682053798994282,
+        0.7496989744430158,
+        0.7583555976902516,
+        0.7731292106759484
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "US100_H4": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 4,
+      "by_type": {
+        "double_top": 3,
+        "double_bottom": 1
+      },
+      "by_direction": {
+        "bearish": 3,
+        "bullish": 1
+      },
+      "avg_confidence": 0.7373453438871975,
+      "avg_quality": 0.4578178129573253,
+      "avg_height_pips": 960.1749999999993,
+      "confidences": [
+        0.6568876839041509,
+        0.6576413011517399,
+        0.8976886357926479,
+        0.7371637547002516
+      ]
+    },
+    "hs": {
+      "total": 4,
+      "by_type": {
+        "head_shoulders": 2,
+        "inverse_head_shoulders": 2
+      },
+      "by_direction": {
+        "bearish": 2,
+        "bullish": 2
+      },
+      "avg_confidence": 0.7750092569073751,
+      "avg_quality": 0.41669752302458346,
+      "avg_height_pips": 1268.8849668513021,
+      "confidences": [
+        0.7884782114614596,
+        0.7879983855791778,
+        0.7911965950295976,
+        0.7323638355592652
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "US100_H1": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 5,
+      "by_type": {
+        "double_top": 4,
+        "double_bottom": 1
+      },
+      "by_direction": {
+        "bearish": 4,
+        "bullish": 1
+      },
+      "avg_confidence": 0.7786669347155862,
+      "avg_quality": 0.595556449051954,
+      "avg_height_pips": 394.62000000000046,
+      "confidences": [
+        0.7661770466456254,
+        0.7736274830632976,
+        0.7810436588637453,
+        0.8621151028279829,
+        0.7103713821772798
+      ]
+    },
+    "hs": {
+      "total": 5,
+      "by_type": {
+        "head_shoulders": 3,
+        "inverse_head_shoulders": 2
+      },
+      "by_direction": {
+        "bearish": 3,
+        "bullish": 2
+      },
+      "avg_confidence": 0.7478909703739909,
+      "avg_quality": 0.32630323457996974,
+      "avg_height_pips": 477.65675334359474,
+      "confidences": [
+        0.7651526914212905,
+        0.7500998158836547,
+        0.7386385525947866,
+        0.7644145920283898,
+        0.7211491999418331
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "US30_H4": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 8,
+      "by_type": {
+        "double_top": 4,
+        "double_bottom": 4
+      },
+      "by_direction": {
+        "bearish": 4,
+        "bullish": 4
+      },
+      "avg_confidence": 0.7897933665195739,
+      "avg_quality": 0.6326445550652466,
+      "avg_height_pips": 729.4562500000002,
+      "confidences": [
+        0.8869478861250355,
+        0.7898262348607237,
+        0.7808732164231565,
+        0.825668700140779,
+        0.7858744329837335,
+        0.7844353704809415,
+        0.616447210916926,
+        0.8482738802252959
+      ]
+    },
+    "hs": {
+      "total": 11,
+      "by_type": {
+        "head_shoulders": 9,
+        "inverse_head_shoulders": 2
+      },
+      "by_direction": {
+        "bearish": 9,
+        "bullish": 2
+      },
+      "avg_confidence": 0.7531625204331714,
+      "avg_quality": 0.34387506811057184,
+      "avg_height_pips": 1126.8182624165538,
+      "confidences": [
+        0.7305621310811947,
+        0.7635211162420181,
+        0.7667327510247864,
+        0.7527305961055434,
+        0.731206426536955,
+        0.7673792284411753,
+        0.7225377289237604,
+        0.7647727661775952,
+        0.7654146964953459,
+        0.7352604498252852,
+        0.7846698339112278
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  },
+  "US30_H1": {
+    "wedges": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "flags": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "double_tb": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    },
+    "hs": {
+      "total": 5,
+      "by_type": {
+        "inverse_head_shoulders": 5
+      },
+      "by_direction": {
+        "bullish": 5
+      },
+      "avg_confidence": 0.7885119241190985,
+      "avg_quality": 0.46170641373032845,
+      "avg_height_pips": 507.37246246245485,
+      "confidences": [
+        0.7964094175437251,
+        0.7977504700510342,
+        0.7822266000384394,
+        0.8012326848547638,
+        0.7649404481075304
+      ]
+    },
+    "pennants": {
+      "total": 0,
+      "by_type": {},
+      "by_direction": {},
+      "avg_confidence": 0,
+      "avg_quality": 0,
+      "avg_height_pips": 0,
+      "confidences": []
+    }
+  }
+}

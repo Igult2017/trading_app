@@ -42,7 +42,7 @@ _EXACT = {
     # XAGUSD IS LEFT AT 3 AND IS UNVERIFIED — silver is not traded here and nothing has told us its
     # precision. Do not "fix" it to match gold on the assumption that metals agree; ask the broker.
     "XAUUSD": 2, "XAGUSD": 3,
-    "US30": 1, "US500": 1, "NAS100": 1, "GER40": 1, "UK100": 1, "JP225": 1, "AUS200": 1,
+    "US30": 1, "US500": 1, "NAS100": 1, "US100": 1, "GER40": 1, "UK100": 1, "JP225": 1, "AUS200": 1,
     "USOIL": 2, "UKOIL": 2, "BRENT": 2, "WTI": 2,
     "BTCUSD": 2, "ETHUSD": 2,
 }
