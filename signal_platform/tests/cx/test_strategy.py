@@ -63,7 +63,7 @@ def load_candles(symbol: str, timeframe: str, limit: int = None) -> list[Candle]
     return candles[-limit:] if limit else candles
 
 
-def build_context(symbol: str) -> StrategyContext:
+def build_context(symbol: str, h4_limit=500, h1_limit=2000, m5_limit=500, m1_limit=2000) -> StrategyContext:
     """Build a StrategyContext with real data for testing."""
     from shared.pip import pip_size
     from core.strategy_context import MTFCandles
@@ -71,11 +71,11 @@ def build_context(symbol: str) -> StrategyContext:
     from core.pattern_types import PatternBundle
     from core.types import Session
 
-    # Load candles for all required timeframes
-    h4 = load_candles(symbol, "H4", 200)
-    h1 = load_candles(symbol, "H1", 500)
-    m5 = load_candles(symbol, "M5", 300)
-    m1 = load_candles(symbol, "M1", 500)
+    # Load candles for all required timeframes - MORE DATA
+    h4 = load_candles(symbol, "H4", h4_limit)
+    h1 = load_candles(symbol, "H1", h1_limit)
+    m5 = load_candles(symbol, "M5", m5_limit)
+    m1 = load_candles(symbol, "M1", m1_limit)
 
     print(f"  {symbol}: H4={len(h4)}, H1={len(h1)}, M5={len(m5)}, M1={len(m1)} candles")
 
@@ -116,17 +116,19 @@ async def test_cx_strategy():
     symbols = ["EUR/USD", "GBP/USD", "XAU/USD"]
 
     print("="*60)
-    print("CX STRATEGY BACKTEST")
+    print("CX STRATEGY BACKTEST (Extended)")
     print("="*60)
 
     total_signals = 0
+    signals_by_pattern = {}
+    signals_by_timeframe = {}
 
     for symbol in symbols:
         print(f"\n{'='*60}")
         print(f"TESTING {symbol}")
         print(f"{'='*60}")
 
-        context = build_context(symbol)
+        context = build_context(symbol, h4_limit=500, h1_limit=2000, m5_limit=500, m1_limit=2000)
         if context is None:
             print(f"  Insufficient data for {symbol}")
             continue
@@ -138,6 +140,17 @@ async def test_cx_strategy():
 
         for i, sig in enumerate(result.signals):
             total_signals += 1
+
+            # Track by pattern type
+            pattern_name = "unknown"
+            for reason in sig.technical_reasons:
+                if "PatternType." in reason:
+                    pattern_name = reason.split("PatternType.")[1].split(" ")[0]
+                    break
+
+            signals_by_pattern[pattern_name] = signals_by_pattern.get(pattern_name, 0) + 1
+            signals_by_timeframe[sig.primary_timeframe] = signals_by_timeframe.get(sig.primary_timeframe, 0) + 1
+
             print(f"\n  Signal {i+1}:")
             print(f"    Direction: {sig.direction}")
             print(f"    Entry: {sig.entry_price:.5f}")
@@ -146,13 +159,21 @@ async def test_cx_strategy():
             print(f"    RR: {sig.risk_reward:.2f}")
             print(f"    Confidence: {sig.confidence:.2f}")
             print(f"    Entry TF: {sig.primary_timeframe}")
+            print(f"    Pattern: {pattern_name}")
             print(f"    Reasons: {sig.technical_reasons}")
             checklist_str = str(sig.checklist).replace('\u2705', '[OK]').replace('\u2265', '>=')
             print(f"    Checklist: {checklist_str}")
 
     print(f"\n{'='*60}")
-    print(f"TOTAL SIGNALS ACROSS ALL SYMBOLS: {total_signals}")
+    print(f"SUMMARY")
     print(f"{'='*60}")
+    print(f"TOTAL SIGNALS: {total_signals}")
+    print(f"\nBy Pattern:")
+    for pat, count in sorted(signals_by_pattern.items()):
+        print(f"  {pat}: {count}")
+    print(f"\nBy Entry Timeframe:")
+    for tf, count in sorted(signals_by_timeframe.items()):
+        print(f"  {tf}: {count}")
 
 
 if __name__ == "__main__":
