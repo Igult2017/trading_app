@@ -1,5 +1,5 @@
 """
-CX — Chart Pattern Strategy.
+PX — Chart Pattern Strategy (renamed from CX for DM testing).
 
 Identifies classical chart patterns on 4HR and 1HR timeframes:
 - 4HR patterns → entry signals on 5M timeframe
@@ -11,6 +11,7 @@ Patterns (from "Mastering Chart Patterns" by Lalit Mohanty):
 - Double Tops/Bottoms — reversal, two equal peaks/troughs
 - Head and Shoulders — reversal, three peaks with middle highest
 - Pennants — short-term continuation, symmetrical triangle consolidation
+- Rectangles — horizontal support/resistance, continuation/reversal
 """
 
 import logging
@@ -24,21 +25,21 @@ from shared.mtf_utils import closed_only
 log = logging.getLogger(__name__)
 
 # Pairs that commonly show clean chart patterns
-CX_INSTRUMENTS = [
+PX_INSTRUMENTS = [
     "EUR/USD", "GBP/USD", "USD/JPY", "GBP/JPY",
     "XAU/USD", "BTC/USD"
 ]
 
-# Minimum risk:reward for any CX signal
+# Minimum risk:reward for any PX signal
 MIN_RR = 2.0
 
 # Minimum confidence threshold
 MIN_CONFIDENCE = 0.65
 
 
-class CXStrategy(BaseStrategy):
-    name    = "CX"
-    id      = "cx"
+class PXStrategy(BaseStrategy):
+    name    = "PX"
+    id      = "px"
     enabled = True
 
     # 4HR = pattern detection timeframe (primary)
@@ -48,7 +49,7 @@ class CXStrategy(BaseStrategy):
     required_timeframes = [TF.H4, TF.H1, TF.M5, TF.M1]
     optional_timeframes = [TF.H2, TF.M15]  # HTF confluence / bonus
 
-    # CX needs spread for precise entry/stop calculation
+    # PX needs spread for precise entry/stop calculation
     requires_spread     = True
     # Session awareness for pattern validity
     requires_session    = True
@@ -60,7 +61,7 @@ class CXStrategy(BaseStrategy):
     # All major sessions — patterns form in any session
     allowed_sessions    = [Session.ASIAN, Session.LONDON, Session.NEW_YORK]
     allowed_trends      = [Trend.UPTREND, Trend.DOWNTREND, Trend.RANGING]
-    allowed_instruments = CX_INSTRUMENTS
+    allowed_instruments = PX_INSTRUMENTS
     news_stance         = NewsStance.AVOID_HIGH_ONLY
     news_impact_filter  = [NewsImpact.HIGH]
 
@@ -89,6 +90,7 @@ class CXStrategy(BaseStrategy):
             detect_rectangles,
         )
         from strategies.cx_entry import refine_entry_on_lower_tf
+        from shared.mtf_utils import closed_only
 
         result = StrategyResult()
 
@@ -238,13 +240,13 @@ class CXStrategy(BaseStrategy):
                     confidence=pattern.confidence,
                     primary_timeframe=pattern.entry_tf,
                     technical_reasons=[
-                        f"{pattern.pattern_type} on {pattern.timeframe}",
+                        f"{pattern.pattern_type.value.replace('_', ' ').title()} on {pattern.timeframe}",
                         f"Breakout confirmed on {pattern.entry_tf}",
                         f"Pattern height: {pattern.height_pips:.1f} pips",
                         f"Pattern quality: {pattern.quality:.2f}",
                     ],
                     checklist=[
-                        f"✅ {pattern.pattern_type} detected",
+                        f"✅ {pattern.pattern_type.value.replace('_', ' ').title()} detected",
                         f"✅ Breakout on {pattern.entry_tf}",
                         f"✅ RR ≥ {MIN_RR}:1",
                         f"✅ No high-impact news",
@@ -253,10 +255,11 @@ class CXStrategy(BaseStrategy):
                     order_type=refined.order_type,
                     chart_bands=refined.chart_bands,
                     level_notes=[
-                        f"{pattern.pattern_type} breakout entry",
+                        f"{pattern.pattern_type.value.replace('_', ' ').title()} breakout entry",
                         f"SL: {refined.stop_loss:.5f}",
                         f"TP: {refined.take_profit:.5f} ({refined.risk_reward:.1f}R)",
                     ],
+                    # to_channel=False (default) → sends to DM for testing
                 )
                 result.signals.append(signal)
 

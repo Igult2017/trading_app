@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Backtest CX Strategy with real broker data.
+Backtest PX Strategy with real broker data.
 Tests the full strategy pipeline: pattern detection → entry refinement → signal generation.
 """
 import sys
@@ -18,7 +18,7 @@ _obs.record = lambda *a, **k: None
 
 from core.types import Candle, TF
 from core.strategy_context import StrategyContext
-from strategies.cx import CXStrategy
+from strategies.px import PXStrategy
 from shared.pip import pip_size
 import csv
 
@@ -110,9 +110,9 @@ def build_context(symbol: str, h4_limit=500, h1_limit=2000, m5_limit=500, m1_lim
     return context
 
 
-async def test_cx_strategy():
-    """Test CX strategy on real data."""
-    strategy = CXStrategy()
+async def test_px_strategy():
+    """Test PX strategy on real data."""
+    strategy = PXStrategy()
     symbols = ["EUR/USD", "GBP/USD", "XAU/USD"]
 
     print("="*60)
@@ -178,4 +178,4 @@ async def test_cx_strategy():
 
 if __name__ == "__main__":
     import asyncio
-    asyncio.run(test_cx_strategy())
+    asyncio.run(test_px_strategy())
