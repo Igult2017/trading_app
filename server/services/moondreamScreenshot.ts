@@ -24,10 +24,11 @@ const SCRIPT_PATH = path.join(
   "moondream_analyzer.py"
 );
 
-const TRY_TIMEOUT_MS = 15_000;
+const TRY_TIMEOUT_MS = 30_000; // Local mode needs more time for first run
 
 export function isMoondreamAvailable(): boolean {
-  return Boolean(process.env.MOONDREAM_API_KEY?.trim());
+  // Available if either cloud key OR local mode enabled
+  return Boolean(process.env.MOONDREAM_API_KEY?.trim() || process.env.MOONDREAM_LOCAL?.trim());
 }
 
 export async function analyzeScreenshotWithMoondream(
@@ -35,14 +36,18 @@ export async function analyzeScreenshotWithMoondream(
   fetchImpl: typeof fetch = fetch
 ): Promise<AnalysisResult> {
   const apiKey = process.env.MOONDREAM_API_KEY?.trim();
-  if (!apiKey) {
-    return { success: false, method: "moondream", error: "MOONDREAM_API_KEY not set" };
+  const useLocal = process.env.MOONDREAM_LOCAL?.trim() === "true";
+
+  if (!apiKey && !useLocal) {
+    return { success: false, method: "moondream", error: "Neither MOONDREAM_API_KEY nor MOONDREAM_LOCAL=true set" };
   }
 
   return new Promise((resolve) => {
-    const child = spawn(PYTHON_BIN, [SCRIPT_PATH], {
-      env: { ...process.env, MOONDREAM_API_KEY: apiKey },
-    });
+    const env: Record<string, string> = { ...process.env } as Record<string, string>;
+    if (apiKey) env.MOONDREAM_API_KEY = apiKey;
+    if (useLocal) env.MOONDREAM_LOCAL = "true";
+
+    const child = spawn(PYTHON_BIN, [SCRIPT_PATH], { env });
 
     let stdout = "";
     let stderr = "";
@@ -67,7 +72,7 @@ export async function analyzeScreenshotWithMoondream(
           const result = JSON.parse(stdout.trim());
           if (result.success && result.fields) {
             result.method = "moondream";
-            result.modelUsed = "moondream2";
+            result.modelUsed = useLocal ? "moondream2-local" : "moondream2-cloud";
           }
           settle(result);
           return;
@@ -105,7 +110,7 @@ export async function analyzeScreenshotWithMoondream(
       settle({
         success: false,
         method: "moondream",
-        error: "Moondream analysis timed out (15s)",
+        error: useLocal ? "Moondream local analysis timed out (30s)" : "Moondream cloud analysis timed out (15s)",
       });
     }, TRY_TIMEOUT_MS);
   });
