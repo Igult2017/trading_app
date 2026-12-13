@@ -197,6 +197,16 @@ async function requireAuth(
   // Try Supabase JWT verification first
   const user = await verifyToken(req.headers.authorization);
   if (user) {
+    // Check if user is banned before allowing access
+    const { pool } = await import('./db');
+    const { rows } = await pool.query(
+      `SELECT status FROM user_profiles WHERE id = $1 LIMIT 1`,
+      [user.id]
+    );
+    if (rows.length > 0 && rows[0].status === 'Banned') {
+      res.status(403).json({ error: "Account banned" });
+      return null;
+    }
     ensureUserProfile(user, getRealIp(req)).catch((err) =>
       console.warn('[ensureUserProfile] failed:', err?.message),
     );
