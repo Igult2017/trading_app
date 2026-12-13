@@ -6756,11 +6756,33 @@ CTRADER_REFRESH_TOKEN=${tokens.refreshToken}</pre>
       }
 
       // ── 3. Insert the profile ─────────────────────────────────────────────
-      console.log('[Auth/setup] inserting profile', { id: authUser.id, email, role: assignedRole });
+      // Get client IP for geolocation auto-fill
+      const forwardedFor = req.headers['x-forwarded-for'];
+      const xff = Array.isArray(forwardedFor) ? forwardedFor[0] : (forwardedFor || '');
+      const realIp = req.headers['x-real-ip'];
+      const realIpStr = Array.isArray(realIp) ? realIp[0] : (realIp || '');
+      const clientIp = xff.split(',')[0]?.trim() 
+        || realIpStr
+        || req.socket?.remoteAddress 
+        || 'unknown';
+      
+      let countryCode: string | null = null;
+      if (clientIp !== 'unknown' && clientIp !== '::1' && clientIp !== '127.0.0.1') {
+        const { autoFillUserCountry } = await import('./services/geolocation');
+        const filled = await autoFillUserCountry(authUser.id, clientIp);
+        if (filled) {
+          const { getCountryFromIp } = await import('./services/geolocation');
+          const geo = await getCountryFromIp(clientIp);
+          if (geo) countryCode = geo.countryCode;
+        }
+      }
+      
+      console.log('[Auth/setup] inserting profile', { id: authUser.id, email, role: assignedRole, country: countryCode });
       await db.insert(userProfiles).values({
         id:    authUser.id,
         email,
         role:  assignedRole,
+        ...(countryCode && { country: countryCode }),
       });
 
       // ── 4. Sync role to Supabase app_metadata so the client JWT is correct ─
@@ -7626,22 +7648,37 @@ CTRADER_REFRESH_TOKEN=${tokens.refreshToken}</pre>
   // ── Admin: ban / unban user ───────────────────────────────────────────────────
   app.patch("/api/admin/users/:userId/ban", requireAdmin, async (req: Request, res: Response) => {
     const { userId } = req.params;
-    const { action = 'ban' } = req.body as { action?: string };
+    const { action = 'ban', reason } = req.body as { action?: 'ban' | 'unban'; reason?: string };
     const newStatus = action === 'unban' ? 'Active' : 'Banned';
+    const adminUser = (req as any).adminUser;
+    
     try {
-      await db.execute(drizzleSql`
-        INSERT INTO user_profiles (id, email, role, status, country)
-        VALUES (${userId}, '', 'user', ${newStatus}, '')
-        ON CONFLICT (id) DO UPDATE SET status = ${newStatus}
-      `);
-      addServerLog('warn', 'Admin', `User ${userId} ${newStatus === 'Banned' ? 'banned' : 'unbanned'} by admin`);
+      // Use Drizzle ORM to preserve country and other fields
+      await db.update(userProfiles)
+        .set({ 
+          status: newStatus,
+          ...(action === 'ban' && { bannedAt: new Date(), banReason: reason || 'No reason provided' }),
+          ...(action === 'unban' && { bannedAt: null, banReason: null }),
+        })
+        .where(eq(userProfiles.id, userId));
+
+      // Audit log
+      const adminId = adminUser?.id ?? 'unknown';
+      addServerLog('warn', 'Admin', 
+        `User ${userId} ${action === 'ban' ? 'banned' : 'unbanned'} by admin ${adminId}${reason ? ` — Reason: ${reason}` : ''}`);
+      
+      // Admin notification
       createAdminNotification({
         category: 'alert',
-        title: `User ${newStatus === 'Banned' ? 'banned' : 'unbanned'}`,
-        body: `User ID ${userId} status changed to ${newStatus}.`,
-        meta: { userId, status: newStatus },
+        title: `User ${action === 'ban' ? 'banned' : 'unbanned'}`,
+        body: `User ${userId} status changed to ${newStatus}.${reason ? ` Reason: ${reason}` : ''}`,
+        meta: { userId, status: newStatus, action, reason, adminId },
       }).catch(() => {});
-      return res.json({ ok: true, userId, status: newStatus });
+
+      // Server log
+      addServerLog('warn', 'Admin', `User ${userId} ${action === 'ban' ? 'banned' : 'unbanned'} by admin ${adminId}${reason ? ` — ${reason}` : ''}`);
+
+      return res.json({ ok: true, userId, status: newStatus, action, reason, bannedAt: action === 'ban' ? new Date().toISOString() : null });
     } catch (err: any) {
       addServerLog('error', 'Admin', `Ban user failed: ${err.message}`);
       return res.status(500).json({ error: err.message });

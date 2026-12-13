@@ -53,6 +53,7 @@ _NEVER = frozenset({
     "CONNECTIONS_LIMIT_EXCEEDED",   # too many sockets already; opening one more cannot help
     "SERVER_IS_UNDER_MAINTENANCE",  # nothing to log back into
     "ALREADY_LOGGED_IN",            # another connection holds it; retrying just ping-pongs
+    "CANT_ROUTE_REQUEST",           # cTrader infrastructure routing failure — not auth, not rate limit; reconnecting won't help
 })
 
 _lost_reason: str = ""
