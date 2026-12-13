@@ -361,6 +361,8 @@ export const userProfiles = pgTable("user_profiles", {
   journalAccessEndsAt: timestamp("journal_access_ends_at"),
   journalAccessGrantedBy: varchar("journal_access_granted_by"),
   status:    text("status").default('Active'),
+  bannedAt:  timestamp("banned_at"),
+  banReason: text("ban_reason"),
   winRate:   text("win_rate").default(''),
   avatarUrl: text("avatar_url"),
   deleteAfter: timestamp("delete_after"),
