@@ -544,6 +544,10 @@ ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS leaderboard_hidden BOOLEAN DE
 -- existing rows are NOT back-filled. Kept apart from leaderboard_hidden (the admin's) so a trader
 -- an admin removed cannot put themselves back by flipping their own switch.
 ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS leaderboard_opt_in BOOLEAN DEFAULT false;
+-- banned_at: timestamp when user was banned (null if not banned)
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS banned_at TIMESTAMP;
+-- ban_reason: reason provided by admin when banning
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS ban_reason TEXT;
 
 -- ── trading_signals — THE WHOLE TABLE, as `shared/schema.ts` defines it (added 2026-11-19) ──────
 -- WHY. This file never created this table — it only ADDED two columns to it. On the new server the
