@@ -2801,6 +2801,7 @@ const AVAILABLE_FUNCTIONS = [
 ];
 
 const THEME_OPTIONS = [
+  { id: 'light', label: 'Light', bg: '#f5f7fa', card: '#ffffff', accent: '#0a7285' },
   { id: 'dark', label: 'Dark', bg: '#020617', card: '#0f172a', accent: '#4f46e5' },
   { id: 'midnight', label: 'Midnight', bg: '#000000', card: '#111111', accent: '#7c3aed' },
   { id: 'slate', label: 'Slate', bg: '#0f172a', card: '#1e293b', accent: '#0ea5e9' },
