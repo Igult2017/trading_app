@@ -50,6 +50,8 @@ export async function initializeDatabase() {
         journal_access_ends_at TIMESTAMP,
         journal_access_granted_by VARCHAR,
         status TEXT DEFAULT 'Active',
+        banned_at TIMESTAMP,
+        ban_reason TEXT,
         win_rate TEXT DEFAULT '',
         avatar_url TEXT,
         created_at TIMESTAMP DEFAULT NOW()
